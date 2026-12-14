@@ -52,6 +52,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/auth') ||
     estLienProchePublic ||
     pathname.startsWith('/api/aliments') ||
+    // Raccourcis iPhone : sans session, protégés par la clé privée (vérifiée dans la route).
+    pathname.startsWith('/api/raccourci/') ||
     // Tâche quotidienne Vercel : sans session, protégée par CRON_SECRET dans la route.
     pathname.startsWith('/api/cron/')
   if (!user && !estPagePublique) {

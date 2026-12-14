@@ -13,6 +13,7 @@ import {
   ShoppingBasket,
   Utensils,
   HeartPulse,
+  Smartphone,
 } from 'lucide-react'
 import { AccordeonSection } from '@/components/parametres/AccordeonSection'
 import { SectionAlimentation } from '@/components/parametres/SectionAlimentation'
@@ -26,10 +27,11 @@ import { SectionPlanningSportCalendrier } from '@/components/parametres/SectionP
 import { SectionPourcentagesGaia } from '@/components/parametres/SectionPourcentagesGaia'
 import { SectionSante } from '@/components/parametres/SectionSante'
 import { SectionTachesRecurrentes } from '@/components/parametres/SectionTachesRecurrentes'
+import { SectionRaccourcis } from '@/components/parametres/SectionRaccourcis'
 import { setMacrosMode, updateUserPreferences } from '@/lib/db/parametres'
 import type { EnseigneDB, MacroProfile, MacrosMode, RecurringTodo, SeanceProfil, Source, UserPreferences } from '@/types'
 
-type SectionId = 'cycle' | 'sante' | 'sport' | 'nutrition' | 'enseignes' | 'taches' | 'app' | 'bibliographie' | 'donnees'
+type SectionId = 'cycle' | 'sante' | 'sport' | 'nutrition' | 'enseignes' | 'taches' | 'raccourcis' | 'app' | 'bibliographie' | 'donnees'
 
 interface ParametresClientProps {
   prefsInitiales: UserPreferences
@@ -194,6 +196,16 @@ export function ParametresClient({
           onToggle={() => toggleSection('taches')}
         >
           <SectionTachesRecurrentes userId={userId} todosInitiales={recurringTodosInitiales} />
+        </AccordeonSection>
+
+        <AccordeonSection
+          id="raccourcis"
+          titre="Raccourcis iPhone"
+          icone={Smartphone}
+          ouvert={sectionOuverte === 'raccourcis'}
+          onToggle={() => toggleSection('raccourcis')}
+        >
+          <SectionRaccourcis userId={userId} />
         </AccordeonSection>
 
         <AccordeonSection

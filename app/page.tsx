@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CarteEau } from '@/components/accueil/CarteEau'
+import { objectifVerres } from '@/lib/hydratation'
 import { CartePilule } from '@/components/cycle/sans-regles/CartePilule'
 import { sansPhases } from '@/lib/mode'
 import { RdvSanteProches } from '@/components/accueil/RdvSanteProches'
@@ -212,6 +214,7 @@ export default async function PageAujourdhui({
           ) : null}
           <SeanceDuJour phase={phaseHeader} sansCycle={sansSuivi} seances={seancesEffectives} />
           {mode === 'sans_regles' && userId ? <CartePilule userId={userId} /> : null}
+          {userId ? <CarteEau userId={userId} date={dateStr} objectif={objectifVerres(phaseHeader)} /> : null}
           <JournalDuJour
             phase={phaseHeader ?? 'folliculaire'}
             sansCycle={sansSuivi}
