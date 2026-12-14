@@ -3,6 +3,7 @@ import { Geist } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import { Toaster } from "sonner"
 import { BannerInstallPWA } from "@/components/shared/BannerInstallPWA"
+import { InvalidationCache } from "@/components/shared/InvalidationCache"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -63,6 +64,7 @@ export default function RootLayout({
           {children}
           <Toaster richColors position="top-center" />
           <BannerInstallPWA />
+          <InvalidationCache />
         </ThemeProvider>
       </body>
     </html>
