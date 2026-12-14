@@ -34,10 +34,11 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Récupère la session — rafraîchit le token si nécessaire
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Rafraîchit le token si nécessaire et vérifie la session. `getClaims` vérifie le
+  // jeton localement si le projet utilise des clés de signature asymétriques (sinon,
+  // il appelle Supabase Auth comme `getUser`). La page refait une vérification complète.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims?.sub ? claimsData.claims : null
 
   const { pathname } = request.nextUrl
 
