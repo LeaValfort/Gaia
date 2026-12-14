@@ -53,7 +53,27 @@ function construirePrompt(params: ParametresGeneration): string {
   const recherche = params.recherche?.trim()
   const o = params.objectif
 
-  return `Tu es une nutritionniste spécialisée en alimentation anti-inflammatoire et cycle menstruel.
+  // Recherche d'un plat précis : on demande une vraie recette de cuisine, sans
+  // consignes de phase ni de protéines (elles faisaient ajouter saumon et pois chiches).
+  const entete = recherche
+    ? `Tu es une cheffe cuisinière française. L'utilisatrice veut cuisiner : "${recherche}".
+
+Propose ${nombre} versions CLASSIQUES et CRÉDIBLES de ce plat, comme on les trouve dans un livre de cuisine
+ou au restaurant (par exemple, pour une pizza à la truffe : pizza blanche crème-mozzarella-champignons-truffe,
+pizza truffe et jambon cru…). Chaque recette est ce plat, avec les ingrédients nommés dans la recherche,
+et son nom les reprend.
+INTERDIT : ajouter un ingrédient qui ne fait pas partie de la recette traditionnelle de ce plat ou d'une
+variante connue (pas de poisson, de légumineuses, de légumes ou de « superaliments » ajoutés pour la santé
+ou pour augmenter les protéines). Mieux vaut une recette authentique un peu moins protéinée.
+
+Créneau : ${LABEL_REPAS[params.typeRepas]}
+Taille de la portion : environ ${o.calories} kcal pour UNE portion (adapte seulement les quantités)
+Allergies / intolérances à éviter absolument : ${allergies}
+Temps de préparation maximum : ${params.tempsMax} minutes (si le plat demande plus, donne le temps réel)
+${params.consigneSante ?? ''}
+
+`
+    : `Tu es une nutritionniste spécialisée en alimentation anti-inflammatoire et cycle menstruel.
 
 Phase actuelle : ${params.phase}
 Type de journée (sportive) : ${params.typeJournee}
@@ -63,16 +83,12 @@ Aliments particulièrement adaptés à cette phase : ${alimentsStars}
 Allergies / intolérances à éviter absolument : ${allergies}
 Temps de préparation maximum : ${params.tempsMax} minutes
 ${params.consigneSante ?? ''}
-${recherche ? `RECHERCHE DE L'UTILISATRICE, PRIORITAIRE SUR TOUT LE RESTE : "${recherche}".
-Chaque recette DOIT être ce plat ou une variante fidèle de ce plat : même type de plat (une pizza reste
-une pizza, un gratin reste un gratin) et ingrédients nommés présents (une pizza à la truffe contient de
-la truffe). Le nom de chaque recette reprend ces mots. N'ajoute pas d'ingrédient qui n'a rien à faire
-dans ce plat juste pour coller à la phase ou aux macros : ajuste plutôt les quantités ; les aliments
-de phase ne sont alors qu'un bonus facultatif, s'ils vont avec le plat.` : ''}
 ${params.aEviter?.length ? `Ces plats existent déjà, propose des plats DIFFÉRENTS : ${params.aEviter.slice(0, 60).join(' ; ')}` : ''}
 
 Propose exactement ${nombre} recettes complètes, adaptées à ce créneau, cette phase et cet objectif.
-Choisis des proportions d'ingrédients réalistes pour t'approcher de l'objectif donné (ce n'est pas toi
+`
+
+  return `${entete}Choisis des proportions d'ingrédients réalistes pour t'approcher de l'objectif donné (ce n'est pas toi
 qui calcules les macros finales, elles seront calculées à partir d'une base nutritionnelle officielle).
 
 Les instructions sont une liste d'étapes courtes (une action par étape), sans « Étape 1 » devant.

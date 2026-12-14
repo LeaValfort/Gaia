@@ -111,7 +111,8 @@ export async function GET(request: NextRequest) {
     const reprises = tirerAuHasard(communes, NOMBRE_PROPOSITIONS)
 
     // 2. L'IA complète seulement ce qui manque, sans recréer un plat existant.
-    const nombre = liees ? 4 : NOMBRE_PROPOSITIONS - reprises.length
+    // Recherche d'un plat précis : 4 versions suffisent (au-delà, l'IA invente des variantes farfelues).
+    const nombre = liees ? 4 : (query.trim() ? 4 : NOMBRE_PROPOSITIONS) - reprises.length
     const nouvelles =
       avecIA && nombre > 0
         ? await genererRecettes({
