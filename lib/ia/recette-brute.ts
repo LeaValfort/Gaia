@@ -23,7 +23,8 @@ export interface RecetteBrute {
   temps_min: number
   portions: number
   ingredients: IngredientBrut[]
-  instructions: string
+  /** Texte (une étape par ligne) ; certains modèles renvoient un tableau d'étapes. */
+  instructions: string | string[]
   raison: string
 }
 
@@ -74,7 +75,7 @@ export function versRecetteBase(brut: RecetteBrute, phase: Phase): RecetteBase |
     portions: Math.max(1, Math.round(brut.portions) || 1),
     ingredients_structures: ingredients,
     ingredients: ingredients.map(formaterLigneIngredient),
-    instructions: brut.instructions?.trim() || '',
+    instructions: (Array.isArray(brut.instructions) ? brut.instructions.join('\n') : String(brut.instructions ?? '')).trim(),
     raison: brut.raison?.trim() || '',
   }
 }

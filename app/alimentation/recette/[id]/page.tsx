@@ -7,16 +7,12 @@ import { EnTeteRecette } from '@/components/alimentation/EnTeteRecette'
 import { creerClientServeur } from '@/lib/supabase-server'
 import { parserIngredientCourses } from '@/lib/db/shopping-items'
 import { calculerNutriScore } from '@/lib/nutrition/nutri-score'
+import { decouperEtapes } from '@/lib/alimentation/etapes'
 
 interface PageProps {
   params: Promise<{ id: string }>
 }
 
-/** Étapes de préparation, une par ligne non vide (fonctionne pour saisie manuelle et IA). */
-function decouperEtapes(instructions: string | null | undefined): string[] {
-  if (!instructions?.trim()) return []
-  return instructions.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-}
 
 export default async function PageDetailRecette({ params }: PageProps) {
   const { id } = await params

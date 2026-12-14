@@ -1,4 +1,5 @@
 import type { RecetteBase } from '@/lib/ia/recette-brute'
+import { correspondARecherche } from '@/lib/recettes/recherche'
 
 /** Règles de réutilisation des recettes de la bibliothèque commune (logique pure). */
 
@@ -32,9 +33,7 @@ export function recetteConvient(r: RecetteCommune, opts: { allergies: string[]; 
   const ingredients = r.ingredients_structures.map((i) => normaliserNomRecette(i.nom)).join(' ')
   if (opts.allergies.some((a) => a.trim() && ingredients.includes(normaliserNomRecette(a)))) return false
   if (!opts.conditions.every((c) => r.conditions.includes(c))) return false
-  const q = opts.recherche?.trim()
-  if (q && !`${normaliserNomRecette(r.nom)} ${ingredients}`.includes(normaliserNomRecette(q))) return false
-  return true
+  return correspondARecherche(r, opts.recherche)
 }
 
 /** Tirage au hasard de `n` éléments, pour varier les propositions d'une fois sur l'autre. */

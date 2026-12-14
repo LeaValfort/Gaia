@@ -3,15 +3,12 @@
 
 import { parserIngredientCourses } from '@/lib/db/shopping-items'
 import type { RecetteGeneree } from '@/types'
+import { decouperEtapes } from '@/lib/alimentation/etapes'
 
 interface RecetteGenereeDetailProps {
   recette: RecetteGeneree
 }
 
-/** Étapes de préparation, une par ligne non vide. */
-function decouperEtapes(instructions: string): string[] {
-  return instructions.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
-}
 
 export function RecetteGenereeDetail({ recette }: RecetteGenereeDetailProps) {
   const etapes = decouperEtapes(recette.instructions)

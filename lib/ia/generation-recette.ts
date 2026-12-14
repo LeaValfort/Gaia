@@ -8,6 +8,7 @@ import { SYNONYMES_CIQUAL } from '@/lib/data/ciqual-synonymes'
 import { versRecetteBase, type RecetteBase, type RecetteBrute } from '@/lib/ia/recette-brute'
 import { ALIMENTS_STARS } from '@/lib/nutrition'
 import type { Phase, TypeJournee, TypeRepas } from '@/types'
+import { correspondARecherche } from '@/lib/recettes/recherche'
 
 export interface ObjectifMacros {
   calories: number
@@ -62,12 +63,19 @@ Aliments particulièrement adaptés à cette phase : ${alimentsStars}
 Allergies / intolérances à éviter absolument : ${allergies}
 Temps de préparation maximum : ${params.tempsMax} minutes
 ${params.consigneSante ?? ''}
-${recherche ? `Doit inclure ou s'inspirer de : "${recherche}"` : ''}
+${recherche ? `RECHERCHE DE L'UTILISATRICE, PRIORITAIRE SUR TOUT LE RESTE : "${recherche}".
+Chaque recette DOIT être ce plat ou une variante fidèle de ce plat : même type de plat (une pizza reste
+une pizza, un gratin reste un gratin) et ingrédients nommés présents (une pizza à la truffe contient de
+la truffe). Le nom de chaque recette reprend ces mots. N'ajoute pas d'ingrédient qui n'a rien à faire
+dans ce plat juste pour coller à la phase ou aux macros : ajuste plutôt les quantités ; les aliments
+de phase ne sont alors qu'un bonus facultatif, s'ils vont avec le plat.` : ''}
 ${params.aEviter?.length ? `Ces plats existent déjà, propose des plats DIFFÉRENTS : ${params.aEviter.slice(0, 60).join(' ; ')}` : ''}
 
 Propose exactement ${nombre} recettes complètes, adaptées à ce créneau, cette phase et cet objectif.
 Choisis des proportions d'ingrédients réalistes pour t'approcher de l'objectif donné (ce n'est pas toi
 qui calcules les macros finales, elles seront calculées à partir d'une base nutritionnelle officielle).
+
+Les instructions sont une liste d'étapes courtes (une action par étape), sans « Étape 1 » devant.
 
 Pour chaque ingrédient, donne :
 - un nom simple et générique (pas de marque) ;
@@ -95,7 +103,7 @@ Réponds UNIQUEMENT avec un tableau JSON valide, sans texte avant ni après, au 
       { "nom": "riz", "grammes": 60, "categorie": "feculent" },
       { "nom": "sel", "grammes": 1, "categorie": "autre" }
     ],
-    "instructions": "Étape 1...\\nÉtape 2...\\nÉtape 3...",
+    "instructions": ["Préchauffer le four à 220 °C.", "Étaler la pâte…", "Enfourner 12 minutes."],
     "raison": "pourquoi ce plat est adapté à cette phase et ce créneau (1-2 phrases)"
   }
 ]`
@@ -109,9 +117,11 @@ export async function genererRecettes(params: ParametresGeneration): Promise<Rec
     return await demanderIA(construirePrompt(params), 6144, (texte) => {
       const brutes = extraireJson(texte, 'tableau')
       if (!Array.isArray(brutes)) return null
+      // Une recette hors sujet (pizza à la truffe → saumon pois chiches) est écartée ;
+      // si aucune ne correspond, la réponse est jugée illisible et l'IA suivante est essayée.
       const recettes = (brutes as RecetteBrute[])
         .map((b) => versRecetteBase(b, params.phase))
-        .filter((r): r is RecetteBase => r !== null)
+        .filter((r): r is RecetteBase => r !== null && correspondARecherche(r, params.recherche))
       return recettes.length ? recettes : null
     })
   } catch (erreur) {
