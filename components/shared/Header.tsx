@@ -11,6 +11,7 @@ import { Home, Heart, HeartHandshake, Dumbbell, Leaf, TrendingUp, Settings, Sun,
 import { Button } from '@/components/ui/button'
 import type { ModeUtilisateur } from '@/types'
 import { DEFAULT_MODE_UTILISATEUR } from '@/types'
+import { getUtilisatriceSession } from '@/lib/db/session-client'
 
 const LIENS_NAV = [
   { href: '/',              label: "Aujourd'hui", icone: Home },
@@ -31,7 +32,7 @@ export function Header() {
   useEffect(() => {
     let annule = false
     async function chargerMode() {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getUtilisatriceSession()
       if (!user || annule) return
       const { data } = await supabase
         .from('user_preferences')

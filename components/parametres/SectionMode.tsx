@@ -34,6 +34,8 @@ export function SectionMode({ prefs, onUpdate }: SectionModeProps) {
     if (!modeEnAttente) return
     const ok = await onUpdate({ mode_utilisateur: modeEnAttente })
     if (ok) {
+      // Prévient la Nav (qui garde le mode en mémoire) que le mode a changé.
+      window.dispatchEvent(new Event('gaia-prefs-updated'))
       setDialogOuvert(false)
       setModeEnAttente(null)
     }

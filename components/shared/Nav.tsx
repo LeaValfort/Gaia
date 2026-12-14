@@ -20,6 +20,7 @@ import { designPhaseAffichage } from '@/lib/cycle'
 import type { ModeUtilisateur, Phase } from '@/types'
 import { DEFAULT_MODE_UTILISATEUR } from '@/types'
 import { cn } from '@/lib/utils'
+import { getUtilisatriceSession } from '@/lib/db/session-client'
 
 const LIENS_NAV: { href: string; label: string; icone: LucideIcon }[] = [
   { href: '/', label: 'Accueil', icone: Home },
@@ -35,11 +36,14 @@ export interface NavProps {
   prenom?: string | null
 }
 
+/** Mode de suivi mémorisé pour la session : la Nav est remontée à chaque page. */
+let modeEnCache: ModeUtilisateur | null = null
+
 export function Nav({ phase, sansCycle, prenom }: NavProps) {
   const pathname = usePathname()
   const router = useRouter()
   const { theme, setTheme } = useTheme()
-  const [mode, setMode] = useState<ModeUtilisateur>(DEFAULT_MODE_UTILISATEUR)
+  const [mode, setMode] = useState<ModeUtilisateur>(modeEnCache ?? DEFAULT_MODE_UTILISATEUR)
   const d = designPhaseAffichage(phase, { sansCycle })
 
   useEffect(() => {
@@ -56,28 +60,31 @@ export function Nav({ phase, sansCycle, prenom }: NavProps) {
 
   useEffect(() => {
     let annule = false
-    async function chargerMode() {
-      const { data: { user } } = await supabase.auth.getUser()
+    async function chargerMode(force = false) {
+      // Déjà connu : pas de requête à chaque changement d'onglet.
+      if (modeEnCache && !force) return
+      const user = await getUtilisatriceSession()
       if (!user || annule) return
       const { data } = await supabase.from('user_preferences').select('mode_utilisateur').eq('user_id', user.id).maybeSingle()
       if (annule || !data) return
-      const m = data.mode_utilisateur
-      setMode(modeDepuis(m))
+      modeEnCache = modeDepuis(data.mode_utilisateur)
+      setMode(modeEnCache)
     }
     void chargerMode()
-    const onPrefs = () => void chargerMode()
+    const onPrefs = () => void chargerMode(true)
     window.addEventListener('gaia-prefs-updated', onPrefs)
     return () => {
       annule = true
       window.removeEventListener('gaia-prefs-updated', onPrefs)
     }
-  }, [pathname])
+  }, [])
 
   const liens =
     mode === 'sans_cycle' ? LIENS_NAV.filter((l) => l.href !== '/cycle') : LIENS_NAV
 
   async function seDeconnecter() {
     await supabase.auth.signOut()
+    modeEnCache = null
     router.push('/login')
   }
 

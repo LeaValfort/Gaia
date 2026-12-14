@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
-import { supabase } from '@/lib/supabase'
 import { getLundiSemaine } from '@/lib/nutrition'
 import { repasParDefautSelonHeure } from '@/lib/repartitionRepas'
 import { RecettePersoCard } from '@/components/alimentation/RecettePersoCard'
@@ -15,6 +14,7 @@ import { RecetteGenereeCard } from '@/components/alimentation/RecetteGenereeCard
 import { SelecteurPhaseRecettes } from '@/components/alimentation/SelecteurPhaseRecettes'
 import { SelecteurRepasRecettes } from '@/components/alimentation/SelecteurRepasRecettes'
 import type { Phase, TypeJournee, TypeRepas, Recipe, RecetteGeneree } from '@/types'
+import { getUtilisatriceSession } from '@/lib/db/session-client'
 
 interface SuggestionsRecettesProps {
   phase: Phase
@@ -46,7 +46,7 @@ export function SuggestionsRecettes({
   const weekStart = getLundiSemaine(new Date())
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => { if (data.user) setUserId(data.user.id) })
+    void getUtilisatriceSession().then((u) => { if (u) setUserId(u.id) })
   }, [])
 
   const chercher = useCallback(

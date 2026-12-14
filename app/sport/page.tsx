@@ -34,6 +34,7 @@ import { type SportLoggerId } from '@/lib/sport-page'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { POURCENTAGES_GAIA_DEFAUT } from '@/types'
+import { getUtilisatriceSession } from '@/lib/db/session-client'
 import type {
   ActivityLog,
   Phase,
@@ -156,9 +157,7 @@ export default function SportPage() {
       setLoading(true)
       setErreur(null)
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser()
+        const user = await getUtilisatriceSession()
         if (!user) {
           setUserId(null)
           setPrenom(null)
