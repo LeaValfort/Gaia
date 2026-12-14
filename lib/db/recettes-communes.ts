@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { moisProches, normaliserNomRecette, type RecetteCommune } from '@/lib/recettes/bibliotheque'
 import type { RecetteBase } from '@/lib/ia/recette-brute'
+import { colonneAbsente } from '@/lib/db/repli-colonne'
 import type { IngredientRecette, Phase, TypeRepas } from '@/types'
 
 /** Bibliothèque commune de recettes (table recettes_communes, lisible par toutes). */
@@ -18,6 +19,7 @@ function versRecette(r: Record<string, unknown>): RecetteCommune | null {
     ingredients: ingredients.map((i) => `${i.grammes} g ${i.nom}`),
     instructions: String(r.instructions ?? ''),
     raison: String(r.raison ?? ''),
+    conseil: String(r.conseil ?? ''),
     conditions: Array.isArray(r.conditions) ? (r.conditions as string[]) : [],
   }
 }
@@ -61,11 +63,17 @@ export async function ajouterRecettesCommunes(
     ingredients_structures: r.ingredients_structures,
     instructions: r.instructions,
     raison: r.raison,
+    conseil: r.conseil,
     mois: meta.mois,
     conditions: meta.conditions,
     liee_batch: meta.lieeBatch,
     cree_par: userId,
   }))
-  const { error } = await supabase.from('recettes_communes').upsert(lignes, { onConflict: 'nom_normalise', ignoreDuplicates: true })
+  const options = { onConflict: 'nom_normalise', ignoreDuplicates: true }
+  let { error } = await supabase.from('recettes_communes').upsert(lignes, options)
+  // Colonne `conseil` pas encore créée : on enregistre sans.
+  if (colonneAbsente(error, 'conseil')) {
+    ;({ error } = await supabase.from('recettes_communes').upsert(lignes.map(({ conseil: _c, ...l }) => l), options))
+  }
   if (error) console.error('ajouterRecettesCommunes', JSON.stringify({ message: error.message }))
 }

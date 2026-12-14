@@ -35,7 +35,13 @@ function filtrerRecettesPersonnelles(recettes: Recipe[], query: string, phase: P
 
 /** Calcule les macros d'une recette générée, ajuste les quantités sur l'objectif calorique du
  *  créneau, puis reconstruit la recette finale avec ingrédients (et macros) à jour. */
-function finaliserRecette(base: RecetteBase, typeRepas: TypeRepas, objectifCaloriesPortion: number, depuisBibliotheque = false): RecetteGeneree {
+function finaliserRecette(
+  base: RecetteBase,
+  typeRepas: TypeRepas,
+  objectif: { calories: number; proteines: number },
+  depuisBibliotheque = false
+): RecetteGeneree {
+  const objectifCaloriesPortion = objectif.calories
   const premierCalcul = calculerMacrosRecette(base.ingredients_structures)
   const ingredientsAjustes = ajusterPourCalories(
     base.ingredients_structures,
@@ -63,6 +69,8 @@ function finaliserRecette(base: RecetteBase, typeRepas: TypeRepas, objectifCalor
     ingredients_non_reconnus: resultat.ingredientsNonReconnus,
     ingredients_approximes: resultat.ingredientsApproximes,
     raison: base.raison,
+    conseil: base.conseil,
+    objectif_proteines: objectif.proteines || null,
     depuis_bibliotheque: depuisBibliotheque,
   }
 }
@@ -134,8 +142,8 @@ export async function GET(request: NextRequest) {
     await ajouterRecettesCommunes(supabase, user.id, nouvelles, { typeRepas, mois, conditions, lieeBatch: liees })
 
     const generees = [
-      ...reprises.map((b) => finaliserRecette(b, typeRepas, objectif.calories, true)),
-      ...nouvelles.map((b) => finaliserRecette(b, typeRepas, objectif.calories)),
+      ...reprises.map((b) => finaliserRecette(b, typeRepas, objectif, true)),
+      ...nouvelles.map((b) => finaliserRecette(b, typeRepas, objectif)),
     ]
 
     return NextResponse.json({ perso, generees })

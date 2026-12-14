@@ -72,6 +72,11 @@ Allergies / intolérances à éviter absolument : ${allergies}
 Temps de préparation maximum : ${params.tempsMax} minutes (si le plat demande plus, donne le temps réel)
 ${params.consigneSante ?? ''}
 
+Dans "conseil", donne 1 ou 2 idées FACULTATIVES à servir À CÔTÉ de la recette (accompagnement, ajout au
+moment de servir, dessert) pour se rapprocher d'environ ${o.proteines} g de protéines sur ce repas et profiter
+de la phase ${params.phase} (aliments utiles : ${alimentsStars}). Ces idées ne figurent JAMAIS dans les
+ingrédients ni dans les étapes. Ton simple, 1 à 2 phrases, en tutoyant.
+
 `
     : `Tu es une nutritionniste spécialisée en alimentation anti-inflammatoire et cycle menstruel.
 
@@ -120,6 +125,7 @@ Réponds UNIQUEMENT avec un tableau JSON valide, sans texte avant ni après, au 
       { "nom": "sel", "grammes": 1, "categorie": "autre" }
     ],
     "instructions": ["Préchauffer le four à 220 °C.", "Étaler la pâte…", "Enfourner 12 minutes."],
+    "conseil": "${recherche ? 'Accompagne-la d’une salade de roquette et d’un skyr en dessert pour les protéines.' : ''}",
     "raison": "pourquoi ce plat est adapté à cette phase et ce créneau (1-2 phrases)"
   }
 ]`

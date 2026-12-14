@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NutritionLog, Recipe, ShoppingItemComplet, UserPreferences } from '@/types'
+import { colonneAbsente } from '@/lib/db/repli-colonne'
 
 /**
  * Récupère le log nutritionnel de la semaine donnée.
@@ -42,7 +43,12 @@ export async function getRecettes(supabase: SupabaseClient, userId: string): Pro
 
 export async function saveRecette(supabase: SupabaseClient, userId: string, recette: Omit<Recipe, 'id' | 'user_id' | 'created_at'>): Promise<void> {
   try {
-    const { error } = await supabase.from('recipes').insert({ ...recette, user_id: userId })
+    let { error } = await supabase.from('recipes').insert({ ...recette, user_id: userId })
+    // Colonne `conseil` pas encore créée : on enregistre sans.
+    if (colonneAbsente(error, 'conseil')) {
+      const { conseil: _c, ...sansConseil } = recette
+      ;({ error } = await supabase.from('recipes').insert({ ...sansConseil, user_id: userId }))
+    }
     if (error) throw error
   } catch (erreur) { console.error('Erreur saveRecette:', erreur); throw erreur }
 }

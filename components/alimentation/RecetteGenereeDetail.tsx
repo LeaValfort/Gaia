@@ -3,6 +3,7 @@
 
 import { parserIngredientCourses } from '@/lib/db/shopping-items'
 import type { RecetteGeneree } from '@/types'
+import { EncartConseilRecette } from '@/components/alimentation/EncartConseilRecette'
 import { decouperEtapes } from '@/lib/alimentation/etapes'
 
 interface RecetteGenereeDetailProps {
@@ -48,6 +49,8 @@ export function RecetteGenereeDetail({ recette }: RecetteGenereeDetailProps) {
           </ol>
         </section>
       ) : null}
+
+      <EncartConseilRecette conseil={recette.conseil} proteines={recette.proteines} objectifProteines={recette.objectif_proteines} />
     </div>
   )
 }

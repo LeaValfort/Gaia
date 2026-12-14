@@ -393,6 +393,8 @@ export interface Recipe {
   /** Recette marquée en favori (cœur sur la carte, Chantier 5b). Défaut false en base,
    *  optionnel ici car pas toujours renseigné à la création (comme portions, image_url...). */
   favori?: boolean
+  /** Conseil facultatif à côté de la recette (colonne `conseil`, recettes IA). */
+  conseil?: string | null
   created_at: string
 }
 
@@ -429,6 +431,10 @@ export interface RecetteGeneree {
   ingredients_approximes: string[]
   /** Pourquoi ce plat est adapté à la phase / au profil (1-2 phrases) */
   raison: string
+  /** Idées facultatives à côté de la recette (accompagnement, ajout) pour coller à la phase / aux protéines. */
+  conseil: string
+  /** Protéines visées pour ce repas, pour signaler un écart (null si inconnu). */
+  objectif_proteines: number | null
   /** Reprise de la bibliothèque commune (pas générée à l'instant). */
   depuis_bibliotheque?: boolean
 }

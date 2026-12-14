@@ -26,6 +26,7 @@ export interface RecetteBrute {
   /** Texte (une étape par ligne) ; certains modèles renvoient un tableau d'étapes. */
   instructions: string | string[]
   raison: string
+  conseil?: string
 }
 
 /** Recette structurée, sans macros : les macros sont calculées ensuite via CIQUAL. */
@@ -39,6 +40,8 @@ export interface RecetteBase {
   ingredients: string[]
   instructions: string
   raison: string
+  /** Idées facultatives à côté de la recette (jamais dans les ingrédients). */
+  conseil: string
 }
 
 function categorieValide(c: unknown): CategorieIngredient {
@@ -77,5 +80,6 @@ export function versRecetteBase(brut: RecetteBrute, phase: Phase): RecetteBase |
     ingredients: ingredients.map(formaterLigneIngredient),
     instructions: (Array.isArray(brut.instructions) ? brut.instructions.join('\n') : String(brut.instructions ?? '')).trim(),
     raison: brut.raison?.trim() || '',
+    conseil: typeof brut.conseil === 'string' ? brut.conseil.trim() : '',
   }
 }

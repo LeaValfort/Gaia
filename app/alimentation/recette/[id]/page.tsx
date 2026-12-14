@@ -8,6 +8,7 @@ import { creerClientServeur } from '@/lib/supabase-server'
 import { parserIngredientCourses } from '@/lib/db/shopping-items'
 import { calculerNutriScore } from '@/lib/nutrition/nutri-score'
 import { decouperEtapes } from '@/lib/alimentation/etapes'
+import { EncartConseilRecette } from '@/components/alimentation/EncartConseilRecette'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -99,6 +100,8 @@ export default async function PageDetailRecette({ params }: PageProps) {
             </section>
           </>
         ) : null}
+
+        <EncartConseilRecette conseil={recette.conseil} />
 
         <Separator />
 

@@ -1,6 +1,7 @@
 // Appels Supabase dédiés à la table recipes (recettes sauvegardées)
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Phase, Recipe, RecetteGeneree, TypeRepas } from '@/types'
+import { colonneAbsente } from '@/lib/db/repli-colonne'
 
 /** Récupère toutes les recettes sauvegardées de l'utilisatrice, plus récentes en premier */
 export async function getRecettes(
@@ -144,9 +145,7 @@ export async function insertRecetteGeneree(
   recette: RecetteGeneree
 ): Promise<Recipe | null> {
   try {
-    const { data, error } = await supabase
-      .from('recipes')
-      .insert({
+    const ligne = {
         user_id: userId,
         nom: recette.nom,
         ingredients: recette.ingredients,
@@ -163,9 +162,14 @@ export async function insertRecetteGeneree(
         portions: recette.portions,
         poids_total_g: recette.poids_total_g,
         nutrition_100g: recette.nutrition_100g,
-      })
-      .select('*')
-      .single()
+        conseil: recette.conseil || null,
+      }
+    let { data, error } = await supabase.from('recipes').insert(ligne).select('*').single()
+    // Colonne `conseil` pas encore créée : on enregistre sans.
+    if (colonneAbsente(error, 'conseil')) {
+      const { conseil: _c, ...sansConseil } = ligne
+      ;({ data, error } = await supabase.from('recipes').insert(sansConseil).select('*').single())
+    }
     if (error) throw error
     return data as Recipe
   } catch (erreur) {

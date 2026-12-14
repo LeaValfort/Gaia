@@ -62,6 +62,7 @@ export function RecetteGenereeCard({ recette, userId, weekStart }: RecetteGenere
       portions: recette.portions,
       poids_total_g: recette.poids_total_g,
       nutrition_100g: recette.nutrition_100g,
+      conseil: recette.conseil || null,
     })
     setSaved(true)
   }
