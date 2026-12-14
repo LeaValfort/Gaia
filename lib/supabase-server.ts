@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { cache } from 'react'
+import type { User, UserResponse } from '@supabase/supabase-js'
 import type { NextRequest, NextResponse } from 'next/server'
 
 async function creerClientBrut() {
@@ -36,8 +37,25 @@ async function creerClientBrut() {
  * seul aller-retour par requête (hors rendu — routes API, actions — il appelle
  * simplement la fonction, sans mémoriser).
  */
-const getUserParRequete = cache(async () => {
+const getUserParRequete = cache(async (): Promise<UserResponse> => {
   const client = await creerClientBrut()
+  // Vérification locale du jeton (clés asymétriques) : pas d'aller-retour vers
+  // Supabase Auth. Gaia n'utilise que id, email et user_metadata, présents dans le jeton.
+  // Jeton absent ou non vérifiable : on retombe sur la vérification complète.
+  const { data } = await client.auth.getClaims()
+  const c = data?.claims
+  if (c?.sub) {
+    const user: User = {
+      id: c.sub,
+      email: typeof c.email === 'string' ? c.email : undefined,
+      aud: typeof c.aud === 'string' ? c.aud : 'authenticated',
+      role: typeof c.role === 'string' ? c.role : undefined,
+      app_metadata: (c.app_metadata as User['app_metadata']) ?? {},
+      user_metadata: (c.user_metadata as User['user_metadata']) ?? {},
+      created_at: '',
+    }
+    return { data: { user }, error: null }
+  }
   return client.auth.getUser()
 })
 
