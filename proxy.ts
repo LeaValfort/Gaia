@@ -34,11 +34,10 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Rafraîchit le token si nécessaire et vérifie la session. `getClaims` vérifie le
-  // jeton localement (clés de signature asymétriques) au lieu d'appeler Supabase Auth
-  // à chaque navigation comme `getUser` ; la page refait une vérification complète.
-  const { data: claimsData } = await supabase.auth.getClaims()
-  const user = claimsData?.claims?.sub ? claimsData.claims : null
+  // Récupère la session — rafraîchit le token si nécessaire
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
 
