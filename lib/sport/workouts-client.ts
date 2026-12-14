@@ -151,12 +151,13 @@ function ciblesDepuisRow(w: Record<string, unknown>) {
   }
 }
 
-export async function getSeancesDuJourClient(date: string): Promise<{
+/** `userId` connu (page déjà authentifiée) : évite un aller-retour vers Supabase Auth. */
+export async function getSeancesDuJourClient(date: string, userId?: string): Promise<{
   muscu: WorkoutMuscuComplet | null
   natation: WorkoutNatationComplet | null
   yoga: WorkoutYogaComplet | null
 }> {
-  const user = await userConnecte()
+  const user = userId ? { id: userId } : await userConnecte()
 
   const [rMuscu, rNat, rYoga] = await Promise.all([
     supabase
