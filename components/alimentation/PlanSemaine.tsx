@@ -10,7 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
-import { getMealPlanSemaine, upsertMealPlan, deleteMealPlan, getRecettesPourPlanning } from '@/lib/db/mealplan'
+import { getMealPlanSemaine, upsertMealPlan, deleteMealPlan, getRecettesPourPlanning, viderSemaineMealPlan } from '@/lib/db/mealplan'
+import { BoutonViderSemaine } from './BoutonViderSemaine'
 import { addShoppingItem } from '@/lib/db/courses'
 import { getLundiSemaine, getTypeJournee } from '@/lib/nutrition'
 import { getPhasePourDateCalendrier } from '@/lib/cycle'
@@ -119,6 +120,17 @@ export default function PlanSemaine({
     else toast.error('Suppression impossible')
   }
 
+  const handleVider = async () => {
+    const res = await viderSemaineMealPlan(supabase, userId, weekStart)
+    if (!res.ok) {
+      toast.error(`Semaine non vidée : ${res.message}`)
+      return false
+    }
+    setPlans([])
+    toast.success('Semaine vidée')
+    return true
+  }
+
   const handleGenerer = async () => {
     setGenerant(true)
     try {
@@ -202,6 +214,7 @@ export default function PlanSemaine({
           <Button size="sm" variant="outline" onClick={() => setDialogueCoursesOuvert(true)} disabled={exportant}>
             <ShoppingCart size={14} className="mr-1.5" />{exportant ? 'Export…' : 'Vers les courses'}
           </Button>
+          <BoutonViderSemaine labelSemaine={labelSemaine} desactive={chargement || plans.length === 0} onVider={handleVider} />
         </div>
       </div>
 

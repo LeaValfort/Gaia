@@ -47,7 +47,7 @@ export function RepasPrevusDuJour({ userId, date, repas, dejaNotes }: RepasPrevu
       toast.error(res.message ?? 'Enregistrement impossible')
       return
     }
-    toast.success('Ajouté à ton journal du jour')
+    toast.success(r.libre ? 'Ajouté au journal : pense à saisir ses macros dans Alimentation' : 'Ajouté à ton journal du jour')
     router.refresh()
   }
 
@@ -64,7 +64,7 @@ export function RepasPrevusDuJour({ userId, date, repas, dejaNotes }: RepasPrevu
               <span className="w-24 shrink-0 text-xs text-muted-foreground">{LIBELLES_REPAS_COURTS[r.type_repas]}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-neutral-800 dark:text-neutral-200">{r.nom}</span>
-                <span className="text-xs text-muted-foreground">{r.calories} kcal</span>
+                <span className="text-xs text-muted-foreground">{r.libre ? 'Macros à saisir' : `${r.calories} kcal`}</span>
               </span>
               <Button
                 type="button"

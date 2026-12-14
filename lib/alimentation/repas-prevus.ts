@@ -30,6 +30,10 @@ export function repasPrevus(plans: MealPlanComplet[]): RepasPrevu[] {
           lipides: p.petitDej.lipides * k,
         }]
       }
+      // Repas noté par son seul nom (colonne notes) : pas de macros connues.
+      if (p.notes?.trim()) {
+        return [{ type_repas: p.type_repas, nom: p.notes.trim(), portions: p.portions, recette_id: null, calories: 0, proteines: 0, glucides: 0, lipides: 0, libre: true }]
+      }
       return []
     })
     .sort((a, b) => ORDRE_REPAS.indexOf(a.type_repas) - ORDRE_REPAS.indexOf(b.type_repas))

@@ -100,3 +100,10 @@ export async function getMealPlanJour(supabase: SupabaseClient, userId: string, 
   const r = await supabase.from('recipes').select('*').in('id', ids)
   return { plans: data as MealPlan[], recettes: (r.data ?? []) as Recipe[] }
 }
+
+/** Vide une semaine : retire tous ses repas prévus (les recettes restent dans « Mes recettes »). */
+export async function viderSemaineMealPlan(supabase: SupabaseClient, userId: string, weekStart: string): Promise<{ ok: boolean; message?: string }> {
+  const { error } = await supabase.from('meal_plans').delete().eq('user_id', userId).eq('week_start', weekStart)
+  if (error) console.error('viderSemaineMealPlan', JSON.stringify({ message: error.message, code: error.code }))
+  return error ? { ok: false, message: error.message } : { ok: true }
+}

@@ -1416,6 +1416,8 @@ export interface RepasPrevu {
   glucides: number
   lipides: number
   recette_id: string | null
+  /** Repas noté par son seul nom (sans recette ni macros). */
+  libre?: boolean
 }
 
 // ------------------------------------------------------------
