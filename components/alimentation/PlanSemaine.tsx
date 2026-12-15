@@ -1,27 +1,26 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useState } from 'react'
 import { addDays, format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { supabase } from '@/lib/supabase'
-import { getMealPlanSemaine, upsertMealPlan, deleteMealPlan, getRecettesPourPlanning, viderSemaineMealPlan } from '@/lib/db/mealplan'
 import { BarreOutilsSemaine } from './BarreOutilsSemaine'
 import { addShoppingItem } from '@/lib/db/courses'
 import { getLundiSemaine, getTypeJournee } from '@/lib/nutrition'
-import { getPhasePourDateCalendrier } from '@/lib/cycle'
-import { calculerBudgetMacroJour, genererPlanAuto, extraireIngredientsSemaine } from '@/lib/mealplan'
-import { completerRecettesAvecIA } from '@/lib/ia/completer-plan-semaine'
+import { calculerBudgetMacroJour, extraireIngredientsSemaine } from '@/lib/mealplan'
 import { devinerAssignation } from '@/lib/data/courses'
 import { OPTIONS_PETIT_DEJ } from '@/lib/data/petitsdejeuners'
 import { useEnseignes } from '@/hooks/useEnseignes'
-import type { CycleStats, MealPlan, MealPlanComplet, BudgetMacroJour, Phase, Recipe } from '@/types'
+import type { CycleStats, BudgetMacroJour } from '@/types'
 import CartePlanJour from './CartePlanJour'
 import { HistoriqueSemaines } from './HistoriqueSemaines'
 import { RecapSemaine } from './RecapSemaine'
 import { useSemainesPlanifiees } from '@/hooks/useSemainesPlanifiees'
 import { DialogueAjoutCourses, type IngredientConfirme } from './DialogueAjoutCourses'
+import { usePlanSemaine } from '@/hooks/usePlanSemaine'
+import { phasePourDatePlan } from '@/lib/alimentation/phase-plan'
 
 interface PlanSemaineProps {
   userId: string
@@ -33,17 +32,6 @@ interface PlanSemaineProps {
   stats: CycleStats | null
 }
 
-function phasePourDatePlan(
-  dateIso: string,
-  sansSuivi: boolean | undefined,
-  effectiveStart: string | null,
-  cycleLength: number,
-  stats: CycleStats | null
-): Phase {
-  if (sansSuivi || !effectiveStart) return 'folliculaire'
-  return getPhasePourDateCalendrier(dateIso, effectiveStart, cycleLength, stats)
-}
-
 export default function PlanSemaine({
   userId,
   weekStart: weekStartInitial,
@@ -53,48 +41,26 @@ export default function PlanSemaine({
   stats,
 }: PlanSemaineProps) {
   const [weekStart, setWeekStart] = useState(weekStartInitial)
-  const [plans, setPlans]           = useState<MealPlan[]>([])
-  const [recettes, setRecettes]     = useState<Recipe[]>([])
-  const [chargement, setChargement] = useState(true)
-  const [generant, setGenerant]     = useState(false)
   const [exportant, setExportant]   = useState(false)
-  const [erreur, setErreur]         = useState<string | null>(null)
   const [dialogueCoursesOuvert, setDialogueCoursesOuvert] = useState(false)
   const [avecIA, setAvecIA] = useState(true)
   const [vue, setVue] = useState<'detail' | 'recap'>('detail')
   const { enseignes } = useEnseignes(userId)
-  const semainesPlanifiees = useSemainesPlanifiees(userId, plans.length)
 
   const dates = Array.from({ length: 7 }, (_, i) =>
     format(addDays(parseISO(weekStart), i), 'yyyy-MM-dd')
   )
-
-  const charger = useCallback(async () => {
-    setChargement(true); setErreur(null)
-    try {
-      const [p, r] = await Promise.all([
-        getMealPlanSemaine(supabase, userId, weekStart),
-        getRecettesPourPlanning(supabase, userId),
-      ])
-      setPlans(p); setRecettes(r)
-    } catch { setErreur('Impossible de charger le planning.') }
-    finally { setChargement(false) }
-  }, [userId, weekStart])
-
-  useEffect(() => { charger() }, [charger])
+  const phaseDe = (d: string) => phasePourDatePlan(d, sansSuiviCycle, effectiveStart, cycleLength, stats)
+  const p = usePlanSemaine(userId, weekStart, dates, phaseDe, Boolean(sansSuiviCycle))
+  const { plans, recettes, chargement, generant, erreur, plansComplets, handleUpdate, handleDelete, handleVider } = p
+  const semainesPlanifiees = useSemainesPlanifiees(userId, plans.length)
 
   const semainePrecedente = () => setWeekStart(getLundiSemaine(addDays(parseISO(weekStart), -7)))
   const semaineSuivante   = () => setWeekStart(getLundiSemaine(addDays(parseISO(weekStart),  7)))
 
-  const plansComplets: MealPlanComplet[] = plans.map((p) => ({
-    ...p,
-    recette:  p.recette_id   ? recettes.find((r) => r.id === p.recette_id)   ?? null : null,
-    petitDej: p.petit_dej_id ? OPTIONS_PETIT_DEJ.find((pd) => pd.id === p.petit_dej_id) ?? null : null,
-  }))
-
   const budgets: BudgetMacroJour[] = dates.map((date) => {
     const pdPlan = plansComplets.find((p) => p.date === date && p.type_repas === 'petit-dej')
-    const phaseDuJour = phasePourDatePlan(date, sansSuiviCycle, effectiveStart, cycleLength, stats)
+    const phaseDuJour = phaseDe(date)
     return calculerBudgetMacroJour(
       date,
       phaseDuJour,
@@ -104,64 +70,6 @@ export default function PlanSemaine({
       { sansSuiviCycle: Boolean(sansSuiviCycle) }
     )
   })
-
-  const handleUpdate = async (plan: Omit<MealPlan, 'id' | 'user_id' | 'created_at'>) => {
-    const res = await upsertMealPlan(supabase, userId, plan)
-    if (!res.ok) toast.error(`Repas non enregistré : ${res.message}`)
-    await charger()
-  }
-
-  const handleDelete = async (planId: string) => {
-    if (await deleteMealPlan(supabase, planId)) setPlans((prev) => prev.filter((p) => p.id !== planId))
-    else toast.error('Suppression impossible')
-  }
-
-  const handleVider = async () => {
-    const res = await viderSemaineMealPlan(supabase, userId, weekStart)
-    if (!res.ok) {
-      toast.error(`Semaine non vidée : ${res.message}`)
-      return false
-    }
-    setPlans([])
-    toast.success('Semaine vidée')
-    return true
-  }
-
-  const handleGenerer = async () => {
-    setGenerant(true)
-    try {
-      const phases = dates.map((d) => phasePourDatePlan(d, sansSuiviCycle, effectiveStart, cycleLength, stats))
-      const types = dates.map((d) => getTypeJournee(parseISO(d)))
-
-      let recettesPourGeneration = recettes
-      if (avecIA) {
-        const suggestionsSauvegardees = await completerRecettesAvecIA(
-          supabase,
-          userId,
-          recettes,
-          phases[0] ?? 'folliculaire',
-          types[0] ?? 'repos'
-        )
-        if (suggestionsSauvegardees.length > 0) {
-          recettesPourGeneration = [...recettes, ...suggestionsSauvegardees]
-          setRecettes(recettesPourGeneration)
-        }
-      }
-
-      const nouveaux = genererPlanAuto(dates, phases, types, recettesPourGeneration, OPTIONS_PETIT_DEJ, {
-        sansSuiviCycle: Boolean(sansSuiviCycle),
-      })
-      // Premier échec affiché tel quel (souvent une règle d'accès ou une contrainte en base).
-      let echec: string | null = null
-      for (const p of nouveaux) {
-        const res = await upsertMealPlan(supabase, userId, p)
-        if (!res.ok && !echec) echec = res.message
-      }
-      if (echec) toast.error(`La semaine n’a pas pu être enregistrée : ${echec}`)
-      else if (nouveaux.length) toast.success('Semaine enregistrée')
-      await charger()
-    } finally { setGenerant(false) }
-  }
 
   const ingredientsSemaine = extraireIngredientsSemaine(plansComplets)
 
@@ -198,7 +106,7 @@ export default function PlanSemaine({
         chargement={chargement}
         exportant={exportant}
         semaineVide={plans.length === 0}
-        onGenerer={() => void handleGenerer()}
+        onGenerer={() => void p.generer(avecIA)}
         onCourses={() => setDialogueCoursesOuvert(true)}
         onVider={handleVider}
       />
@@ -245,7 +153,7 @@ export default function PlanSemaine({
               key={date}
               date={date}
               weekStart={weekStart}
-              phase={phasePourDatePlan(date, sansSuiviCycle, effectiveStart, cycleLength, stats)}
+              phase={phaseDe(date)}
               typeJournee={getTypeJournee(parseISO(date))}
               sansSuiviCycle={sansSuiviCycle}
               plans={plansComplets.filter((p) => p.date === date)}

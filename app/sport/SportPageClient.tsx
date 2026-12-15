@@ -22,7 +22,6 @@ import { PHASES_DESIGN } from '@/lib/data/phases-design'
 import { entreesActivesPourDate } from '@/lib/planning-sport-recurrence'
 import { getActiviteParId } from '@/lib/db/modeles-seance'
 import type { SeanceHistorique } from '@/lib/db/seances-historique'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type {
   ActivityLog,
@@ -32,6 +31,7 @@ import type {
   WorkoutNatationComplet,
   WorkoutYogaComplet,
 } from '@/types'
+import { EtatChargementSport } from '@/components/sport/EtatChargementSport'
 
 interface SportPageClientProps {
   /** Vérifiée côté serveur (app/sport/page.tsx) : plus d'appel Auth au chargement. */
@@ -157,30 +157,11 @@ export default function SportPageClient({ userId, prenom }: SportPageClientProps
 
   const navPhase: Phase | null = sansCycle ? null : phaseAffichee
 
-  if (loading) {
+  if (loading || erreur) {
     return (
       <div className="min-h-screen bg-[#F8F7FF] dark:bg-neutral-950">
         <Nav phase={navPhase} sansCycle={sansCycle} prenom={prenom} />
-        <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 pb-24 sm:px-6">
-          <div className="h-14 animate-pulse rounded-xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-8 animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-16 animate-pulse rounded-xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-40 animate-pulse rounded-xl bg-neutral-200 dark:bg-neutral-800" />
-        </div>
-      </div>
-    )
-  }
-
-  if (erreur) {
-    return (
-      <div className="min-h-screen bg-[#F8F7FF] dark:bg-gray-950">
-        <Nav phase={navPhase} sansCycle={sansCycle} prenom={prenom} />
-        <div className="mx-auto max-w-lg px-4 py-12 text-center sm:px-6">
-          <p className="text-sm text-muted-foreground">{erreur}</p>
-          <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
-            Réessayer
-          </Button>
-        </div>
+        <EtatChargementSport erreur={erreur} />
       </div>
     )
   }
