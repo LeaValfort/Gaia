@@ -11,16 +11,16 @@ import type { EnseigneDB } from '@/types'
  */
 export function useEnseignes(userId: string) {
   const [enseignes, setEnseignes] = useState<EnseigneDB[]>([])
-  const [chargement, setChargement] = useState(true)
+  // Chargement déduit : en cours tant que les données de cette utilisatrice ne sont pas arrivées.
+  const [userCharge, setUserCharge] = useState<string | null>(null)
 
   useEffect(() => {
     if (!userId) return
     let annule = false
-    setChargement(true)
     getEnseignes(supabase, userId).then((data) => {
       if (!annule) {
         setEnseignes(data)
-        setChargement(false)
+        setUserCharge(userId)
       }
     })
     return () => {
@@ -28,5 +28,5 @@ export function useEnseignes(userId: string) {
     }
   }, [userId])
 
-  return { enseignes, chargement: userId ? chargement : false }
+  return { enseignes, chargement: userId ? userCharge !== userId : false }
 }

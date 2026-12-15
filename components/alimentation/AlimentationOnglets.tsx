@@ -40,9 +40,12 @@ export function AlimentationOnglets(p: AlimentationOngletsProps) {
   const [vue, setVue] = useState<VueAlimentation>(vueInitiale)
   const contenuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // Réglage « suivi calorique » changé : on revient sur la vue par défaut (ajusté au rendu, méthode React).
+  const [suiviPrecedent, setSuiviPrecedent] = useState(p.suiviCalorique)
+  if (p.suiviCalorique !== suiviPrecedent) {
+    setSuiviPrecedent(p.suiviCalorique)
     setVue(p.suiviCalorique ? 'aujourdhui' : 'recettes')
-  }, [p.suiviCalorique])
+  }
 
   useEffect(() => {
     if (VUES_PLUS.includes(vue)) {

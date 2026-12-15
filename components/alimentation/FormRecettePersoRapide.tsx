@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -32,9 +32,11 @@ export function FormRecettePersoRapide({ userId, onCree, phaseInitiale }: FormRe
   const [notes, setNotes] = useState('')
   const [ingredients, setIngredients] = useState('')
 
-  useEffect(() => {
+  const [phaseInitialePrecedente, setPhaseInitialePrecedente] = useState(phaseInitiale)
+  if (phaseInitiale !== phaseInitialePrecedente) {
+    setPhaseInitialePrecedente(phaseInitiale)
     setPhase(phaseInitiale ?? '')
-  }, [phaseInitiale])
+  }
   const [kcal, setKcal] = useState('0')
   const [p, setP] = useState('0')
   const [g, setG] = useState('0')

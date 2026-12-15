@@ -97,8 +97,10 @@ export function MacrosSeanceCard({
     setLoading(false)
   }, [userId, typeSeance, def])
 
+  // `loading` vaut true au premier affichage ; un rechargement ultérieur se fait sans squelette.
   useEffect(() => {
-    setLoading(true)
+    // Les mises à jour d'état ont lieu après la requête (asynchrones).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
   }, [load])
 

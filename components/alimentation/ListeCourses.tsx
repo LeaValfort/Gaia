@@ -22,7 +22,9 @@ const DEJA_EN_STOCK_ID = '__deja_en_stock__'
 
 export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
   const [articles, setArticles] = useState<ShoppingItemComplet[]>([])
-  const [chargement, setChargement] = useState(true)
+  // Chargement déduit : en cours tant que la liste de cette semaine n'est pas arrivée.
+  const [semaineChargee, setSemaineChargee] = useState<string | null>(null)
+  const chargement = semaineChargee !== `${userId}|${weekStart}`
   const [enseigneActive, setEnseigneActive] = useState<string | null>(null)
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
   const [vidage, setVidage] = useState(false)
@@ -30,11 +32,15 @@ export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
   const chargementTotal = chargement || chargementEnseignes
 
   useEffect(() => {
-    setChargement(true)
+    let annule = false
     getShoppingItems(supabase, userId, weekStart).then((data) => {
+      if (annule) return
       setArticles(data)
-      setChargement(false)
+      setSemaineChargee(`${userId}|${weekStart}`)
     })
+    return () => {
+      annule = true
+    }
   }, [userId, weekStart])
 
   function nbRestants(enseigneId: string) {

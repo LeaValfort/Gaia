@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import type { IntensiteEffort, ProfilEffort, TypeEffort } from '@/types'
@@ -42,9 +42,11 @@ export function CarteIntensiteSeance({
 }: CarteIntensiteSeanceProps) {
   const [dureeLocale, setDureeLocale] = useState(profil.duree_min)
 
-  useEffect(() => {
+  const [dureeRecue, setDureeRecue] = useState(profil.duree_min)
+  if (profil.duree_min !== dureeRecue) {
+    setDureeRecue(profil.duree_min)
     setDureeLocale(profil.duree_min)
-  }, [profil.duree_min])
+  }
 
   return (
     <li className="space-y-2">

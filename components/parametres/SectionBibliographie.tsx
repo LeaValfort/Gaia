@@ -23,7 +23,7 @@ export function SectionBibliographie({ sources }: SectionBibliographieProps) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">
-        Toutes les études et références utilisées pour les conseils et pourcentages de l'application.
+        Toutes les études et références utilisées pour les conseils et pourcentages de l&apos;application.
       </p>
       <ul className="flex flex-col gap-2">
         {sources.map((s) => (

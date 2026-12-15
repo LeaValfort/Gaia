@@ -209,7 +209,7 @@ export function SectionCalculateurMacros({
   profilInitial,
   prefs,
   seanceProfilsInitiales,
-  onUpdate,
+  onUpdate: _onUpdate,
   onMacrosModeChange,
 }: SectionCalculateurMacrosProps) {
   const router = useRouter()
@@ -347,7 +347,6 @@ export function SectionCalculateurMacros({
     if (nouveau === mode || chargementMode) return
     setErreur(null)
     setStepperOuvert(false)
-    const precedent = mode
     setMode(nouveau)
     setChargementMode(true)
     const ok = await onMacrosModeChange(nouveau)

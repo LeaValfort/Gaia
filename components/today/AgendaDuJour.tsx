@@ -60,7 +60,9 @@ export function AgendaDuJour({
     setEvenements(r.evenements)
   }, [date, googleCalendarEnabled])
 
+  // Voulu : charge l'agenda Google à l'affichage et à chaque changement de date.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void charger()
   }, [charger])
 

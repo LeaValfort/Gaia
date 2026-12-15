@@ -16,23 +16,20 @@ function extractUrl(d: unknown): string | null {
 }
 
 export function YogaPoseImage({ nomFr }: { nomFr: string }) {
-  const [url, setUrl] = useState<string | null>(null)
-  const [attente, setAttente] = useState(true)
+  // Résultat rattaché à la posture demandée : attente et image se déduisent du nom courant.
+  const [resultat, setResultat] = useState<{ nom: string; url: string | null } | null>(null)
+  const attente = resultat?.nom !== nomFr
+  const url = attente ? null : (resultat?.url ?? null)
   useEffect(() => {
     const en = nomPosePourApi(nomFr)
     let c = true
-    setUrl(null)
-    setAttente(true)
     fetch(`/api/yoga?name=${encodeURIComponent(en)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!c || !data) return
-        const u = extractUrl(data)
-        if (u) setUrl(u)
+        if (c) setResultat({ nom: nomFr, url: data ? (extractUrl(data) ?? null) : null })
       })
-      .catch(() => {})
-      .finally(() => {
-        if (c) setAttente(false)
+      .catch(() => {
+        if (c) setResultat({ nom: nomFr, url: null })
       })
     return () => {
       c = false
@@ -49,5 +46,5 @@ export function YogaPoseImage({ nomFr }: { nomFr: string }) {
     )
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" onError={() => setUrl(null)} />
+  return <img src={url} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" onError={() => setResultat({ nom: nomFr, url: null })} />
 }

@@ -17,7 +17,7 @@ interface TodoListProps {
   messageVide?: string
 }
 
-export function TodoList({ todosInitiaux, date, titre = 'To-do du jour', messageVide }: TodoListProps) {
+export function TodoList({ todosInitiaux, date, titre: _titre = 'To-do du jour', messageVide }: TodoListProps) {
   const router = useRouter()
   const [todos, setTodos] = useState<Todo[]>(todosInitiaux)
   const [nouveauTexte, setNouveauTexte] = useState('')

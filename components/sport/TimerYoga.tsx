@@ -78,7 +78,8 @@ export function TimerYoga({ postures, onTermine }: TimerYogaProps) {
   function toggleCoche(i: number) {
     setCoches((prev) => {
       const s = new Set(prev)
-      s.has(i) ? s.delete(i) : s.add(i)
+      if (s.has(i)) s.delete(i)
+      else s.add(i)
       return s
     })
   }

@@ -96,8 +96,11 @@ export function OngletMuscu({
   const [lignesFaites, setLignesFaites] = useState<LigneSeanceLibre[]>(() => seanceExistante?.contenu_libre ?? [])
   const pPh = phase ?? 'folliculaire'
 
+  // Voulu : recopie la séance enregistrée dans le formulaire quand elle change
+  // (changement de jour ou rechargement), sans écraser les charges saisies.
   useEffect(() => {
     if (!seanceExistante) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExercicesFaits([])
       setRessenti(null)
       return

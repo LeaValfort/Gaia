@@ -119,7 +119,8 @@ export function OngletYoga({
   const toggle = (i: number) =>
     setCoches((s) => {
       const n = new Set(s)
-      n.has(i) ? n.delete(i) : n.add(i)
+      if (n.has(i)) n.delete(i)
+      else n.add(i)
       return n
     })
 

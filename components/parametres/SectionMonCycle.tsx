@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -42,9 +42,11 @@ export function SectionMonCycle({ prefs, onUpdate }: SectionMonCycleProps) {
   const [dialogOuvert, setDialogOuvert] = useState(false)
   const [modeEnAttente, setModeEnAttente] = useState<ModeUtilisateur | null>(null)
 
-  useEffect(() => {
+  const [dureeRecue, setDureeRecue] = useState(prefs.cycle_length)
+  if (prefs.cycle_length !== dureeRecue) {
+    setDureeRecue(prefs.cycle_length)
     setDureeDraft(prefs.cycle_length)
-  }, [prefs.cycle_length])
+  }
 
   const debut = prefs.last_cycle_start ? parseISO(prefs.last_cycle_start) : null
   const aujourdhui = new Date()

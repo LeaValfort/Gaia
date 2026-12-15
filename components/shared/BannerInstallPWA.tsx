@@ -30,6 +30,8 @@ export function BannerInstallPWA() {
     if (localStorage.getItem(STORAGE_KEY) === "1") return
 
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream
+    // Voulu : navigator et localStorage n'existent qu'au montage, côté navigateur.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEstIos(iOS)
 
     function onBip(e: Event) {
@@ -45,9 +47,6 @@ export function BannerInstallPWA() {
     return () => window.removeEventListener("beforeinstallprompt", onBip)
   }, [])
 
-  useEffect(() => {
-    if (deferred) setVisible(true)
-  }, [deferred])
 
   const installer = useCallback(async () => {
     if (!deferred) return
@@ -60,9 +59,11 @@ export function BannerInstallPWA() {
   const plusTard = useCallback(() => {
     localStorage.setItem(STORAGE_KEY, "1")
     setVisible(false)
+    setDeferred(null)
   }, [])
 
-  if (!visible) return null
+  // Visible sur iPhone (consigne manuelle) ou dès que le navigateur propose l'installation.
+  if (!visible && !deferred) return null
 
   return (
     <div

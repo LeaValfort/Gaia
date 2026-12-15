@@ -83,7 +83,7 @@ export default function PlanSemaine({
       setPlans(p); setRecettes(r)
     } catch { setErreur('Impossible de charger le planning.') }
     finally { setChargement(false) }
-  }, [userId, weekStart, sansSuiviCycle, effectiveStart, cycleLength, stats])
+  }, [userId, weekStart])
 
   useEffect(() => { charger() }, [charger])
 

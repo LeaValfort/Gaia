@@ -39,7 +39,7 @@ export default function CartePlanJour({
   typeJournee,
   sansSuiviCycle,
   plans,
-  budget,
+  budget: _budget,
   recettesDisponibles,
   optionsPetitDej,
   onUpdate,

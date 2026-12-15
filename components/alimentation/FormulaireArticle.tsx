@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { supabase } from '@/lib/supabase'
 import { addShoppingItem } from '@/lib/db/courses'
-import { RAYONS_CONFIG, getRayonsOrdonnes } from '@/lib/data/courses'
+import { getRayonsOrdonnes } from '@/lib/data/courses'
 import type { EnseigneConfig } from '@/lib/data/courses'
 import type { ShoppingItemComplet, Rayon } from '@/types'
 

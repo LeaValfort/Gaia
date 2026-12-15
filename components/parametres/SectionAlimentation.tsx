@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -85,19 +85,17 @@ export function SectionAlimentation({ prefs, onUpdate }: SectionAlimentationProp
   const [cook, setCook] = useState(prefs.cook_time_minutes)
   const [suiviCalorique, setSuiviCalorique] = useState(prefs.suivi_calorique !== false)
 
-  useEffect(() => {
+  // Préférences rechargées depuis la base : on recopie dans le formulaire (ajusté au rendu, méthode React).
+  const cleRecue = JSON.stringify([prefs.food_likes, prefs.food_dislikes, prefs.food_allergies, prefs.cook_time_minutes, prefs.suivi_calorique])
+  const [cleCopiee, setCleCopiee] = useState(cleRecue)
+  if (cleRecue !== cleCopiee) {
+    setCleCopiee(cleRecue)
     setLikes(prefs.food_likes)
     setDislikes(prefs.food_dislikes)
     setAllergies(prefs.food_allergies)
     setCook(prefs.cook_time_minutes)
     setSuiviCalorique(prefs.suivi_calorique !== false)
-  }, [
-    prefs.food_likes,
-    prefs.food_dislikes,
-    prefs.food_allergies,
-    prefs.cook_time_minutes,
-    prefs.suivi_calorique,
-  ])
+  }
 
   return (
     <>

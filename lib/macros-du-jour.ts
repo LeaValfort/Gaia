@@ -3,7 +3,6 @@ import {
   calculerMacrosJour,
   calculerMacrosJourSansCycle,
   getTypeJournee,
-  getTypeJourneeEffectifMacros,
 } from '@/lib/nutrition'
 import { datePourPlanningSport } from '@/lib/planning-sport-recurrence'
 import { seanceLaPlusIntense, type SeanceEffectiveJour } from '@/lib/planning-sport-jour'
@@ -112,9 +111,6 @@ export function macrosCiblesPourJour(options: {
   const { profil, phase, seancesEffectives, date, sansSuiviCycle, macrosMode = 'auto' } = options
   const dateStable = datePourPlanningSport(date)
   const typeJourneePlanning = getTypeJournee(dateStable)
-  const typeJourneeUi = sansSuiviCycle
-    ? typeJourneePlanning
-    : getTypeJourneeEffectifMacros(phase, typeJourneePlanning, sansSuiviCycle)
 
   if (!profil) {
     return sansSuiviCycle

@@ -25,7 +25,9 @@ export default async function PageProchePublic({ params }: PageProchePublicProps
   const code = decodeURIComponent(brut)
 
   const { data: brutRpc, rpcError } = await getConnectionByCode(code)
-  let { partage, meta, erreur } = interpreterReponseRpcProche(brutRpc)
+  const reponse = interpreterReponseRpcProche(brutRpc)
+  const { partage, meta } = reponse
+  let { erreur } = reponse
   if (rpcError) {
     const fnManquante =
       rpcError.code === 'PGRST202' ||

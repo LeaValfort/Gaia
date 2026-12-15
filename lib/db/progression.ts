@@ -1,7 +1,7 @@
 'use server'
 
 import { creerClientServeur } from '@/lib/supabase-server'
-import { format, parseISO } from 'date-fns'
+import { format } from 'date-fns'
 import type { DailyLog, Mensuration, StatsResume, Workout } from '@/types'
 
 export async function getDailyLogsProgression(): Promise<DailyLog[]> {
