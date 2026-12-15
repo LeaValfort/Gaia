@@ -7,16 +7,17 @@ interface DialogueRevoquerProcheProps {
   ouvert: boolean
   onOuvertChange: (ouvert: boolean) => void
   onConfirmer: () => void
+  message?: string
 }
 
 /** Confirmation avant de révoquer l'accès d'un proche. */
-export function DialogueRevoquerProche({ ouvert, onOuvertChange, onConfirmer }: DialogueRevoquerProcheProps) {
+export function DialogueRevoquerProche({ ouvert, onOuvertChange, onConfirmer, message = 'Le lien ne fonctionnera plus pour ce proche.' }: DialogueRevoquerProcheProps) {
   return (
     <Dialog open={ouvert} onOpenChange={onOuvertChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Révoquer l’accès ?</DialogTitle>
-          <DialogDescription>Le lien ne fonctionnera plus pour ce proche.</DialogDescription>
+          <DialogDescription>{message}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOuvertChange(false)}>

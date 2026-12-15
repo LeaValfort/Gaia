@@ -6,20 +6,14 @@ import { fr } from 'date-fns/locale'
 import { Check, Copy, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { genererLienInvitation } from '@/lib/proches'
-import {
-  revoquerConnexionProche,
-  supprimerConnexionProche,
-  updateProcheConnection,
-  type PatchProcheConnection,
-} from '@/lib/db/proches'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DialogueRevoquerProche } from '@/components/proches/DialogueRevoquerProche'
 import { ProchesInterrupteursPartage } from '@/components/proches/ProchesInterrupteursPartage'
 import { cn } from '@/lib/utils'
-import { useReglagesPartage } from '@/hooks/useReglagesPartage'
-import { deciderDemandeProche } from '@/lib/proches-decision-client'
 import type { ProcheConnection } from '@/types'
+import { useActionsProche } from '@/hooks/useActionsProche'
+import { BoutonsDecisionProche } from '@/components/proches/BoutonsDecisionProche'
 
 function libelleCourtLien(url: string): string {
   try {
@@ -41,12 +35,13 @@ export function PanneauDetailProche({
   onRevoque: () => void
   embed?: boolean
 }) {
-  const [revoqueOpen, setRevoqueOpen] = useState(false)
   const [copieOk, setCopieOk] = useState(false)
-  const [suppr, setSuppr] = useState(false)
-  const { patchComplet, interrupteurs } = useReglagesPartage(connection)
-  const [decisionLoading, setDecisionLoading] = useState<null | 'accept' | 'refuse'>(null)
 
+  const { interrupteurs, sync, revoquer, supprimer, traiterDemande, revoqueOpen, setRevoqueOpen, suppr, decisionLoading } = useActionsProche(
+    connection,
+    onRefresh,
+    onRevoque
+  )
   const lien = genererLienInvitation(connection.invite_code)
   const court = libelleCourtLien(lien)
 
@@ -59,43 +54,6 @@ export function PanneauDetailProche({
     } catch {
       toast.error('Copie impossible')
     }
-  }
-
-  async function sync(p: PatchProcheConnection) {
-    const ok = await updateProcheConnection(connection.id, patchComplet(p))
-    if (!ok) toast.error('Mise à jour impossible')
-    else onRefresh()
-  }
-
-  async function revoquer() {
-    const ok = await revoquerConnexionProche(connection.id)
-    setRevoqueOpen(false)
-    if (ok) {
-      toast.success('Accès révoqué')
-      onRevoque()
-    } else toast.error('Action impossible')
-  }
-
-  async function supprimer() {
-    setSuppr(true)
-    const ok = await supprimerConnexionProche(connection.id)
-    setSuppr(false)
-    if (ok) {
-      toast.success('Entrée supprimée')
-      onRevoque()
-    } else toast.error('Suppression impossible')
-  }
-
-  async function traiterDemande(decision: 'accept' | 'refuse') {
-    setDecisionLoading(decision)
-    const res = await deciderDemandeProche(connection.id, decision)
-    setDecisionLoading(null)
-    if (!res.ok) {
-      toast.error(res.message ?? 'Action impossible')
-      return
-    }
-    toast.success(decision === 'accept' ? 'Demande acceptée' : 'Demande refusée')
-    onRefresh()
   }
 
   if (connection.status === 'revoked') {
@@ -167,27 +125,7 @@ export function PanneauDetailProche({
       </div>
 
       {connection.status === 'pending' && connection.partner_id ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            size="sm"
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
-            disabled={decisionLoading !== null}
-            onClick={() => void traiterDemande('accept')}
-          >
-            {decisionLoading === 'accept' ? 'Validation…' : 'Accepter'}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
-            disabled={decisionLoading !== null}
-            onClick={() => void traiterDemande('refuse')}
-          >
-            {decisionLoading === 'refuse' ? 'Refus…' : 'Refuser'}
-          </Button>
-        </div>
+        <BoutonsDecisionProche enCours={decisionLoading} onDecider={(d) => void traiterDemande(d)} />
       ) : null}
 
       <ProchesInterrupteursPartage sync={sync} {...interrupteurs} />
