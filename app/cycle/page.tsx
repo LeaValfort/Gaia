@@ -1,12 +1,9 @@
 import { format, subMonths } from 'date-fns'
-import { Settings } from 'lucide-react'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { conseilsARegenerer } from '@/lib/conseils-echeance'
 import { DeclencheurConseils } from '@/components/cycle/DeclencheurConseils'
 import { Nav } from '@/components/shared/Nav'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { BoutonDebutRegles } from '@/components/cycle/BoutonDebutRegles'
 import { ConseilsPhase } from '@/components/cycle/ConseilsPhase'
 import { ConseilsProfilSante } from '@/components/cycle/ConseilsProfilSante'
 import { getSanteProfil } from '@/lib/db/sante'
@@ -15,13 +12,8 @@ import { getConseilsPhaseDuJour } from '@/lib/db/conseils'
 import { CycleCalendar } from '@/components/cycle/CycleCalendar'
 import { SidebarCycle } from '@/components/cycle/SidebarCycle'
 import { VueSansRegles } from '@/components/cycle/sans-regles/VueSansRegles'
-import { Button } from '@/components/ui/button'
 import {
-  detecterRetardDepuisAncre,
-  genererPredictionsParIntervalle,
-  getIntervalGrilleCalendrier,
   getPhaseEtConseilAvecApprentissage,
-  premierJourAffichageRetardDepuisAncre,
 } from '@/lib/cycle'
 import { BADGE_PHASE_CYCLE } from '@/lib/cycle-affichage'
 import { PHASES_DESIGN } from '@/lib/data/phases-design'
@@ -32,6 +24,8 @@ import { creerClientServeur } from '@/lib/supabase-server'
 import { cn } from '@/lib/utils'
 import type { Phase } from '@/types'
 import { prenomUtilisatrice } from '@/lib/prenom'
+import { CycleNonCommence } from '@/components/cycle/CycleNonCommence'
+import { affichageCalendrierCycle } from '@/lib/cycle-previsions'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,20 +86,7 @@ export default async function PageCycle({ searchParams }: PageProps) {
   const { prefs, effectiveStart, cycleLength, stats, cycles } = donnees
   const dernierCycle = cycles[0] ?? null
 
-  const retardJours =
-    effectiveStart != null
-      ? detecterRetardDepuisAncre(effectiveStart, cycleLength, stats, new Date())
-      : null
-  const debutRetardISO =
-    retardJours != null && effectiveStart != null
-      ? premierJourAffichageRetardDepuisAncre(effectiveStart, cycleLength, stats)
-      : null
-
-  const { debut, fin } = getIntervalGrilleCalendrier(annee, moisIdx)
-  const predictionsParDate =
-    effectiveStart != null
-      ? genererPredictionsParIntervalle(debut, fin, effectiveStart, cycleLength, stats)
-      : {}
+  const { retardJours, debutRetardISO, predictionsParDate } = affichageCalendrierCycle(effectiveStart, cycleLength, stats, annee, moisIdx)
 
   const conseilAujourdhui = effectiveStart
     ? getPhaseEtConseilAvecApprentissage(prefs, stats, effectiveStart, cycleLength)
@@ -194,26 +175,8 @@ export default async function PageCycle({ searchParams }: PageProps) {
             </div>
           </>
         ) : (
-          <div className="rounded-2xl border border-dashed border-neutral-300 dark:border-neutral-700 p-6 flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex-1">
-              <p className="font-semibold text-neutral-900 dark:text-neutral-50">
-                Date de cycle manquante
-              </p>
-              <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                Renseigne la date de début de ton dernier cycle dans les Paramètres, ou signale le
-                début de tes règles ci-dessous pour démarrer l’historique.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-              <BoutonDebutRegles />
-              <Link href="/parametres">
-                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto">
-                  <Settings size={15} />
-                  Paramètres
-                </Button>
-              </Link>
-            </div>
-          </div>
+          <CycleNonCommence />
+
         )}
       </div>
     </div>

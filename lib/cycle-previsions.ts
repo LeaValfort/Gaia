@@ -126,3 +126,18 @@ export function genererPredictionsParIntervalle(
   }
   return map
 }
+
+/** Page Cycle : retard éventuel et phases prévues pour la grille du mois affiché. */
+export function affichageCalendrierCycle(
+  effectiveStart: string | null,
+  cycleLength: number,
+  stats: CycleStats | null,
+  annee: number,
+  moisIdx: number
+): { retardJours: number | null; debutRetardISO: string | null; predictionsParDate: Record<string, PredictionPhase> } {
+  if (effectiveStart == null) return { retardJours: null, debutRetardISO: null, predictionsParDate: {} }
+  const retardJours = detecterRetardDepuisAncre(effectiveStart, cycleLength, stats, new Date())
+  const debutRetardISO = retardJours != null ? premierJourAffichageRetardDepuisAncre(effectiveStart, cycleLength, stats) : null
+  const { debut, fin } = getIntervalGrilleCalendrier(annee, moisIdx)
+  return { retardJours, debutRetardISO, predictionsParDate: genererPredictionsParIntervalle(debut, fin, effectiveStart, cycleLength, stats) }
+}

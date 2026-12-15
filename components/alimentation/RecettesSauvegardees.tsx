@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { BookOpen, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
@@ -9,6 +9,8 @@ import { getRecettes, deleteRecette } from '@/lib/db/recettes'
 import { CarteRecette } from './CarteRecette'
 import { FormRecettePersoRapide } from '@/components/alimentation/FormRecettePersoRapide'
 import type { Phase, TypeRepas, Recipe } from '@/types'
+import { FiltresRecettes } from '@/components/alimentation/FiltresRecettes'
+import { RecettesVides } from '@/components/alimentation/RecettesVides'
 
 interface RecettesSauvegardeeProps {
   userId: string
@@ -16,22 +18,6 @@ interface RecettesSauvegardeeProps {
   masquerFiltrePhase?: boolean
   onVersSuggestions?: () => void
 }
-
-const FILTRES_PHASE: { value: Phase | 'toutes'; label: string }[] = [
-  { value: 'toutes',       label: 'Toutes' },
-  { value: 'menstruation', label: 'Menstruation' },
-  { value: 'folliculaire', label: 'Folliculaire' },
-  { value: 'ovulation',   label: 'Ovulation' },
-  { value: 'luteale',     label: 'Lutéale' },
-]
-
-const FILTRES_REPAS: { value: TypeRepas | 'tous'; label: string }[] = [
-  { value: 'tous',      label: 'Tous' },
-  { value: 'petit-dej', label: 'Petit-déj' },
-  { value: 'dejeuner',  label: 'Déjeuner' },
-  { value: 'collation', label: 'Collation' },
-  { value: 'diner',     label: 'Dîner' },
-]
 
 export function RecettesSauvegardees({
   userId,
@@ -134,29 +120,7 @@ export function RecettesSauvegardees({
         />
       </div>
 
-      {!masquerFiltrePhase ? (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {FILTRES_PHASE.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setFiltrePhase(f.value)}
-              className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0 ${filtrePhase === f.value ? 'bg-violet-600 text-white border-violet-600' : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400'}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-        {FILTRES_REPAS.map((f) => (
-          <button key={f.value} onClick={() => setFiltreRepas(f.value)}
-            className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0 ${filtreRepas === f.value ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 border-transparent' : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400'}`}>
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <FiltresRecettes masquerFiltrePhase={masquerFiltrePhase} filtrePhase={filtrePhase} setFiltrePhase={setFiltrePhase} filtreRepas={filtreRepas} setFiltreRepas={setFiltreRepas} />
 
       {erreurSuppression ? (
         <p className="text-xs text-red-500 dark:text-red-400">{erreurSuppression}</p>
@@ -188,33 +152,8 @@ export function RecettesSauvegardees({
       ) : null}
 
       {recettesFiltrees.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <BookOpen size={32} className="text-neutral-300 dark:text-neutral-600" />
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            {recettes.length === 0
-              ? 'Aucune recette sauvegardée.'
-              : recherche.trim()
-                ? 'Aucun résultat pour cette recherche.'
-                : 'Aucune recette pour ces filtres.'}
-          </p>
-          {recettes.length === 0 && (
-            <p className="text-xs text-neutral-400 dark:text-neutral-500 max-w-xs">
-              Utilise le bouton <span className="font-medium">Ajouter une recette</span> ci-dessus, ou{' '}
-              {onVersSuggestions ? (
-                <button
-                  type="button"
-                  onClick={onVersSuggestions}
-                  className="font-medium underline-offset-2 hover:underline"
-                >
-                  cherche dans les suggestions
-                </button>
-              ) : (
-                'cherche dans les suggestions'
-              )}
-              .
-            </p>
-          )}
-        </div>
+        <RecettesVides aucuneRecette={recettes.length === 0} avecRecherche={!!recherche.trim()} onVersSuggestions={onVersSuggestions} />
+
       ) : (
         <div className="flex flex-col gap-2">
           {recettesFiltrees.map((r) => (
