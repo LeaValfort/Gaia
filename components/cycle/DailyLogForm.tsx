@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Star } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
 import { Textarea } from '@/components/ui/textarea'
 import { DailyLogSectionEtendue } from '@/components/cycle/DailyLogSectionEtendue'
 import {
@@ -19,7 +17,8 @@ import { upsertDailyLog } from '@/lib/db/dailyLog'
 import { SelecteurSaignement } from '@/components/cycle/SelecteurSaignement'
 import { cn } from '@/lib/utils'
 import type { DailyLog, ExtendedLogData, Phase } from '@/types'
-import { ENERGY_MAX, ENERGY_MIN, PAIN_MAX, PAIN_MIN } from '@/types'
+import { EnergieDouleur } from '@/components/cycle/journal/EnergieDouleur'
+import { HumeurRapport } from '@/components/cycle/journal/HumeurRapport'
 
 interface DailyLogFormProps {
   date: string
@@ -103,48 +102,7 @@ export function DailyLogForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Énergie
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {Array.from({ length: ENERGY_MAX }, (_, i) => i + ENERGY_MIN).map((val) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setEnergie(val)}
-                className={cn(
-                  'h-10 w-10 rounded-xl text-sm font-semibold transition-all',
-                  energie === val
-                    ? 'scale-110 bg-amber-600 text-white dark:bg-amber-600'
-                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-700'
-                )}
-              >
-                {val}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-baseline justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Douleur
-            </p>
-            <p className="text-sm font-semibold tabular-nums">
-              {douleur} / {PAIN_MAX}
-            </p>
-          </div>
-          <Slider
-            min={PAIN_MIN}
-            max={PAIN_MAX}
-            value={douleur}
-            onValueChange={setDouleur}
-            aria-label="Niveau de douleur de 0 à 10"
-          />
-        </div>
-      </div>
+      <EnergieDouleur energie={energie} setEnergie={setEnergie} douleur={douleur} setDouleur={setDouleur} />
 
       {/* Toujours visible (plus caché dans le questionnaire) : spotting / flux du jour. */}
       <SelecteurSaignement
@@ -153,33 +111,7 @@ export function DailyLogForm({
         onChange={(v) => setExtended((prev) => ({ ...prev, flow_intensity: v }))}
       />
 
-      <div className="flex items-end gap-2">
-        <div className="flex-1 space-y-1.5">
-          <Label htmlFor="humeur-jour">Humeur</Label>
-          <Input
-            id="humeur-jour"
-            value={humeur}
-            onChange={(e) => setHumeur(e.target.value)}
-            placeholder="En un mot ou une phrase…"
-            className="dark:bg-neutral-950"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setRapport((v) => !v)}
-          aria-pressed={rapport}
-          aria-label={rapport ? 'Rapport signalé ce jour — cliquer pour retirer' : 'Signaler un rapport ce jour'}
-          title={rapport ? 'Rapport signalé ce jour' : 'Signaler un rapport'}
-          className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
-            rapport
-              ? 'border-amber-300 bg-amber-100 text-amber-600 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-400'
-              : 'border-neutral-200 bg-neutral-100 text-neutral-400 hover:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700'
-          )}
-        >
-          <Star className="size-4" fill={rapport ? 'currentColor' : 'none'} aria-hidden />
-        </button>
-      </div>
+      <HumeurRapport humeur={humeur} setHumeur={setHumeur} rapport={rapport} onBasculerRapport={() => setRapport((v) => !v)} />
 
       {afficherDetailsEtendus ? (
         <Collapsible open={detailsOuvert} onOpenChange={setDetailsOuvert}>
