@@ -3,15 +3,11 @@
 import { useEffect, useState, useCallback } from 'react'
 import { addDays, format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, Sparkles, ShoppingCart } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
 import { getMealPlanSemaine, upsertMealPlan, deleteMealPlan, getRecettesPourPlanning, viderSemaineMealPlan } from '@/lib/db/mealplan'
-import { BoutonViderSemaine } from './BoutonViderSemaine'
+import { BarreOutilsSemaine } from './BarreOutilsSemaine'
 import { addShoppingItem } from '@/lib/db/courses'
 import { getLundiSemaine, getTypeJournee } from '@/lib/nutrition'
 import { getPhasePourDateCalendrier } from '@/lib/cycle'
@@ -184,7 +180,7 @@ export default function PlanSemaine({
           deja_en_stock: ing.dejaEnStock,
         })
       }
-      alert(`${tous.length} ingrédients ajoutés à la liste de courses !`)
+      toast.success(`${tous.length} ingrédients ajoutés à la liste de courses`)
     } finally { setExportant(false) }
   }
 
@@ -192,31 +188,20 @@ export default function PlanSemaine({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Navigation + boutons */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={semainePrecedente}><ChevronLeft size={16} /></Button>
-          <span className="text-sm font-medium min-w-[200px] text-center text-neutral-700 dark:text-neutral-300">
-            {labelSemaine}
-          </span>
-          <Button variant="outline" size="icon" onClick={semaineSuivante}><ChevronRight size={16} /></Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          <div className="flex items-center gap-1.5">
-            <Switch id="plan-semaine-avec-ia" size="sm" checked={avecIA} onCheckedChange={setAvecIA} />
-            <Label htmlFor="plan-semaine-avec-ia" className="text-xs text-neutral-600 dark:text-neutral-400">
-              Avec IA
-            </Label>
-          </div>
-          <Button size="sm" onClick={handleGenerer} disabled={generant || chargement} className="alimentation-btn-primaire">
-            <Sparkles size={14} className="mr-1.5" />{generant ? 'Génération…' : 'Générer la semaine'}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setDialogueCoursesOuvert(true)} disabled={exportant}>
-            <ShoppingCart size={14} className="mr-1.5" />{exportant ? 'Export…' : 'Vers les courses'}
-          </Button>
-          <BoutonViderSemaine labelSemaine={labelSemaine} desactive={chargement || plans.length === 0} onVider={handleVider} />
-        </div>
-      </div>
+      <BarreOutilsSemaine
+        labelSemaine={labelSemaine}
+        onPrecedente={semainePrecedente}
+        onSuivante={semaineSuivante}
+        avecIA={avecIA}
+        onAvecIA={setAvecIA}
+        generant={generant}
+        chargement={chargement}
+        exportant={exportant}
+        semaineVide={plans.length === 0}
+        onGenerer={() => void handleGenerer()}
+        onCourses={() => setDialogueCoursesOuvert(true)}
+        onVider={handleVider}
+      />
 
       <HistoriqueSemaines semaines={semainesPlanifiees} active={weekStart} onChoisir={setWeekStart} />
 

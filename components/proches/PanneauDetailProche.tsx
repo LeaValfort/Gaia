@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { Check, Copy, UserX } from 'lucide-react'
@@ -14,16 +14,11 @@ import {
 } from '@/lib/db/proches'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { DialogueRevoquerProche } from '@/components/proches/DialogueRevoquerProche'
 import { ProchesInterrupteursPartage } from '@/components/proches/ProchesInterrupteursPartage'
 import { cn } from '@/lib/utils'
+import { useReglagesPartage } from '@/hooks/useReglagesPartage'
+import { deciderDemandeProche } from '@/lib/proches-decision-client'
 import type { ProcheConnection } from '@/types'
 
 function libelleCourtLien(url: string): string {
@@ -49,32 +44,8 @@ export function PanneauDetailProche({
   const [revoqueOpen, setRevoqueOpen] = useState(false)
   const [copieOk, setCopieOk] = useState(false)
   const [suppr, setSuppr] = useState(false)
-  const [r1, setR1] = useState(connection.notif_debut_regles)
-  const [r2, setR2] = useState(connection.notif_energie_basse)
-  const [r3, setR3] = useState(connection.notif_douleur_haute)
-  const [r4, setR4] = useState(connection.notif_humeur_difficile)
-  const [vp, setVp] = useState(connection.voir_phase)
-  const [ve, setVe] = useState(connection.voir_energie)
-  const [vd, setVd] = useState(connection.voir_douleur)
-  const [vh, setVh] = useState(connection.voir_humeur)
-  const [vc, setVc] = useState(connection.voir_conseils)
-  const [vl, setVl] = useState(connection.voir_libido)
-  const [vs, setVs] = useState(connection.voir_symptomes)
+  const { patchComplet, interrupteurs } = useReglagesPartage(connection)
   const [decisionLoading, setDecisionLoading] = useState<null | 'accept' | 'refuse'>(null)
-
-  useEffect(() => {
-    setR1(connection.notif_debut_regles)
-    setR2(connection.notif_energie_basse)
-    setR3(connection.notif_douleur_haute)
-    setR4(connection.notif_humeur_difficile)
-    setVp(connection.voir_phase)
-    setVe(connection.voir_energie)
-    setVd(connection.voir_douleur)
-    setVh(connection.voir_humeur)
-    setVc(connection.voir_conseils)
-    setVl(connection.voir_libido)
-    setVs(connection.voir_symptomes)
-  }, [connection])
 
   const lien = genererLienInvitation(connection.invite_code)
   const court = libelleCourtLien(lien)
@@ -87,23 +58,6 @@ export function PanneauDetailProche({
       toast.success('Lien copié')
     } catch {
       toast.error('Copie impossible')
-    }
-  }
-
-  function patchComplet(overrides: PatchProcheConnection): PatchProcheConnection {
-    return {
-      notif_debut_regles: r1,
-      notif_energie_basse: r2,
-      notif_douleur_haute: r3,
-      notif_humeur_difficile: r4,
-      voir_phase: vp,
-      voir_energie: ve,
-      voir_douleur: vd,
-      voir_humeur: vh,
-      voir_conseils: vc,
-      voir_libido: vl,
-      voir_symptomes: vs,
-      ...overrides,
     }
   }
 
@@ -134,25 +88,14 @@ export function PanneauDetailProche({
 
   async function traiterDemande(decision: 'accept' | 'refuse') {
     setDecisionLoading(decision)
-    try {
-      const res = await fetch('/api/proches/decision', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ connectionId: connection.id, decision }),
-      })
-      const j = (await res.json()) as { success?: boolean; error?: string }
-      if (!res.ok || !j.success) {
-        toast.error(j.error || 'Action impossible')
-        return
-      }
-      toast.success(decision === 'accept' ? 'Demande acceptée' : 'Demande refusée')
-      onRefresh()
-    } catch {
-      toast.error('Erreur réseau')
-    } finally {
-      setDecisionLoading(null)
+    const res = await deciderDemandeProche(connection.id, decision)
+    setDecisionLoading(null)
+    if (!res.ok) {
+      toast.error(res.message ?? 'Action impossible')
+      return
     }
+    toast.success(decision === 'accept' ? 'Demande acceptée' : 'Demande refusée')
+    onRefresh()
   }
 
   if (connection.status === 'revoked') {
@@ -247,31 +190,7 @@ export function PanneauDetailProche({
         </div>
       ) : null}
 
-      <ProchesInterrupteursPartage
-        sync={sync}
-        vp={vp}
-        setVp={setVp}
-        ve={ve}
-        setVe={setVe}
-        vd={vd}
-        setVd={setVd}
-        vh={vh}
-        setVh={setVh}
-        vc={vc}
-        setVc={setVc}
-        vl={vl}
-        setVl={setVl}
-        vs={vs}
-        setVs={setVs}
-        r1={r1}
-        setR1={setR1}
-        r2={r2}
-        setR2={setR2}
-        r3={r3}
-        setR3={setR3}
-          r4={r4}
-          setR4={setR4}
-      />
+      <ProchesInterrupteursPartage sync={sync} {...interrupteurs} />
 
       <Button
         type="button"
@@ -283,22 +202,7 @@ export function PanneauDetailProche({
         <UserX size={14} className="mr-1" /> Révoquer l’accès
       </Button>
 
-      <Dialog open={revoqueOpen} onOpenChange={setRevoqueOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Révoquer l’accès ?</DialogTitle>
-            <DialogDescription>Le lien ne fonctionnera plus pour ce proche.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setRevoqueOpen(false)}>
-              Annuler
-            </Button>
-            <Button type="button" className="bg-red-600 text-white hover:bg-red-700" onClick={() => void revoquer()}>
-              Révoquer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DialogueRevoquerProche ouvert={revoqueOpen} onOuvertChange={setRevoqueOpen} onConfirmer={() => void revoquer()} />
     </div>
   )
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,49 +9,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { getRecettes } from '@/lib/db/recettes'
 import { upsertDailyMealIntake } from '@/lib/db/dailyMealIntake'
-import { objectifsRepasDefaut } from '@/lib/repartitionRepas'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { AjoutAliment } from '@/components/alimentation/aliment/AjoutAliment'
-import type { AlimentAjoute, DailyMealIntake, Recipe, TypeJournee, TypeRepas } from '@/types'
-
-type CleMacro = 'calories' | 'proteines' | 'glucides' | 'lipides'
-type ModeSaisie = 'manuel' | 'aliment' | 'recette'
-
-const CHAMPS: { cle: CleMacro; label: string; unite: string; max: number }[] = [
-  { cle: 'calories', label: 'Calories', unite: 'kcal', max: 20000 },
-  { cle: 'proteines', label: 'Protéines', unite: 'g', max: 1000 },
-  { cle: 'glucides', label: 'Glucides', unite: 'g', max: 1000 },
-  { cle: 'lipides', label: 'Lipides', unite: 'g', max: 1000 },
-]
-
-function parseN(v: string, max: number): number {
-  const n = Number.parseInt(v.replace(/\D/g, ''), 10)
-  if (Number.isNaN(n)) return 0
-  return Math.max(0, Math.min(max, n))
-}
-
-function macrosRecette(r: Recipe): string {
-  const kcal = r.calories ?? 0
-  const p = r.proteines ?? 0
-  const g = r.glucides ?? 0
-  const l = r.lipides ?? 0
-  return `${kcal} kcal · ${p}g P · ${g}g G · ${l}g L`
-}
-
-function valeursDepuisRecette(r: Recipe): Record<CleMacro, string> {
-  return {
-    calories: String(r.calories ?? 0),
-    proteines: String(r.proteines ?? 0),
-    glucides: String(r.glucides ?? 0),
-    lipides: String(r.lipides ?? 0),
-  }
-}
+import { ChampsTotauxRepas } from '@/components/alimentation/saisie/ChampsTotauxRepas'
+import { ChoixRecetteImport } from '@/components/alimentation/saisie/ChoixRecetteImport'
+import { parseN, sousTitreObjectifRepas, valeursDepuisRecette, type CleMacro, type ModeSaisie } from '@/lib/alimentation/saisie-repas'
+import type { AlimentAjoute, DailyMealIntake, Recipe, TypeJournee } from '@/types'
 
 export interface ModaleSaisieRepasProps {
   ouvert: boolean
@@ -236,115 +201,30 @@ export function ModaleSaisieRepas({
         {mode === 'aliment' ? (
           <AjoutAliment onAjouter={ajouterAliment} />
         ) : mode === 'recette' ? (
-          <div className="flex flex-col gap-3">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                value={recherche}
-                onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Nom ou ingrédient…"
-                className="h-10 pl-9"
-                aria-label="Filtrer les recettes enregistrées"
-              />
-            </div>
-
-            {erreurRecettes ? (
-              <p className="text-sm text-red-600 dark:text-red-400">{erreurRecettes}</p>
-            ) : null}
-
-            {chargementRecettes ? (
-              <div className="flex flex-col gap-2">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-14 w-full rounded-lg" />
-                ))}
-              </div>
-            ) : recettes.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 py-2">
-                <p className="text-sm text-muted-foreground">
-                  Aucune recette enregistrée pour le moment.
-                </p>
-                {onVersSuggestions ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOuvertChange(false)
-                      onVersSuggestions()
-                    }}
-                    className="text-sm text-muted-foreground underline-offset-2 hover:text-neutral-900 hover:underline dark:hover:text-neutral-200"
-                  >
-                    Chercher dans les suggestions →
-                  </button>
-                ) : null}
-              </div>
-            ) : recettesFiltrees.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-2">
-                Aucun résultat pour cette recherche.
-              </p>
-            ) : (
-              <ul className="max-h-52 overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
-                {recettesFiltrees.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center gap-2 border-b border-neutral-100 px-3 py-2.5 last:border-0 dark:border-neutral-800"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-50">
-                        {r.nom}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{macrosRecette(r)}</p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="shrink-0 h-8 text-xs"
-                      onClick={() => importerRecette(r)}
-                    >
-                      Importer
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {ajouts.length > 0 ? (
-              <ul className="rounded-lg bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                {ajouts.map((a, i) => (
-                  <li key={`${a.nom}-${i}`}>
-                    + {a.nom} ({a.grammes} g) : {a.calories} kcal
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {CHAMPS.map(({ cle, label, unite, max }) => (
-              <div key={cle} className="flex flex-col gap-1.5">
-                <Label htmlFor={`modale-repas-${intake.type_repas}-${cle}`} className="text-sm">
-                  {label} ({unite})
-                </Label>
-                <Input
-                  id={`modale-repas-${intake.type_repas}-${cle}`}
-                  type="number"
-                  min={0}
-                  max={max}
-                  inputMode="numeric"
-                  value={valeurs[cle]}
-                  onChange={(e) =>
-                    setValeurs((prev) => ({
-                      ...prev,
-                      [cle]: e.target.value,
-                    }))
+          <ChoixRecetteImport
+            recettes={recettes}
+            recettesFiltrees={recettesFiltrees}
+            recherche={recherche}
+            onRecherche={setRecherche}
+            chargement={chargementRecettes}
+            erreur={erreurRecettes}
+            onImporter={importerRecette}
+            onVersSuggestions={
+              onVersSuggestions
+                ? () => {
+                    onOuvertChange(false)
+                    onVersSuggestions()
                   }
-                  className="h-10"
-                />
-              </div>
-            ))}
-          </div>
+                : undefined
+            }
+          />
+        ) : (
+          <ChampsTotauxRepas
+            ajouts={ajouts}
+            valeurs={valeurs}
+            idPrefixe={`modale-repas-${intake.type_repas}`}
+            onChange={(cle, v) => setValeurs((prev) => ({ ...prev, [cle]: v }))}
+          />
         )}
 
         {err ? <p className="text-sm text-red-600 dark:text-red-400">{err}</p> : null}
@@ -372,12 +252,4 @@ export function ModaleSaisieRepas({
       </DialogContent>
     </Dialog>
   )
-}
-
-export function sousTitreObjectifRepas(
-  typeJournee: TypeJournee,
-  typeRepas: TypeRepas
-): string {
-  const o = objectifsRepasDefaut(typeJournee, typeRepas)
-  return `Objectif : ${o.calories} kcal · ${o.proteines}g P · ${o.glucides}g G · ${o.lipides}g L`
 }
