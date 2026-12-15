@@ -21,16 +21,8 @@ import { MuscuTypeLieu } from '@/components/sport/muscu/MuscuTypeLieu'
 import { Button } from '@/components/ui/button'
 import { EXERCICES } from '@/lib/data/exercises'
 import { getDernieresCharges } from '@/lib/db/charges'
-import {
-  activerVariante,
-  creerVariante,
-  getVariantes,
-  mettreAJourContenuVariante,
-  mettreAJourProfilVariante,
-  renommerVariante,
-  supprimerVariante,
-} from '@/lib/db/sport-variantes'
 import { supabase } from '@/lib/supabase'
+import { useProgrammesSport } from '@/hooks/useProgrammesSport'
 import { adapterSeancePhase } from '@/lib/planning-sport'
 import { enregistrerSeanceMuscuComplet } from '@/lib/sport/muscuEnregistrement'
 import {
@@ -48,9 +40,7 @@ import type {
   Lieu,
   Phase,
   PourcentagesGaia,
-  ProfilEffort,
   SeanceAdaptee,
-  SportVariante,
   TypeEffort,
   TypeSeanceMuscle,
   WorkoutMuscuComplet,
@@ -85,13 +75,22 @@ export function OngletMuscu({
   )
   const [charges, setCharges] = useState<Record<string, number>>({})
   const [dernieres, setDernieres] = useState<DerniereCharge[]>([])
-  const [variantes, setVariantes] = useState<SportVariante[]>([])
-  const [varianteActiveId, setVarianteActiveId] = useState<string | null>(null)
-  const [custom, setCustom] = useState<ExerciceCustom[] | null>(null)
-  const [pret, setPret] = useState(false)
   const [aide, setAide] = useState(false)
   const [ressenti, setRessenti] = useState<number | null>(seanceExistante?.feeling ?? null)
   const [modale, setModale] = useState(false)
+
+  const prog = useProgrammesSport<ExerciceCustom[]>({
+    userId,
+    type: typeMuscuVersPlanning(typeSeance),
+    lieu,
+    lire: (v) => v.exercices ?? null,
+    versBase: (exercices) => ({ exercices }),
+    versLocal: (exercices) => ({ exercices }),
+    messageEnregistre: 'Séance personnalisée enregistrée',
+    onCreeVide: () => setModale(true),
+  })
+  const { variantes, varianteActive, varianteActiveId, pret } = prog
+  const custom = prog.contenu
   const [ch, setCh] = useState(false)
   const [lignesFaites, setLignesFaites] = useState<LigneSeanceLibre[]>(() => seanceExistante?.contenu_libre ?? [])
   const pPh = phase ?? 'folliculaire'
@@ -132,116 +131,27 @@ export function OngletMuscu({
   const aff = mode === 'gaia' && seanceA ? seanceA.exercices : normaux
   const enCours = useMemo(() => aff.find((e) => !exercicesFaits.includes(e.nom))?.nom, [aff, exercicesFaits])
 
+  // Dernières charges : affichées en gris clair (placeholder), sans pré-remplir la saisie.
   useEffect(() => {
     let actif = true
-    void (async () => {
-      const typePlanning = typeMuscuVersPlanning(typeSeance)
-      const [vs, d] = await Promise.all([
-        getVariantes(supabase, userId, typePlanning, lieu),
-        getDernieresCharges(supabase, userId),
-      ])
-      if (!actif) return
-      setVariantes(vs)
-      // Sans programme actif, on ouvre le premier programme existant.
-      const active = vs.find((v) => v.est_active) ?? vs[0] ?? null
-      setVarianteActiveId(active?.id ?? null)
-      setCustom(active?.exercices ?? null)
-      setPret(true)
-      // Les dernières charges ne pré-remplissent plus `charges` : elles écrasaient
-      // la charge proposée par Gaia. Elles servent de placeholder gris clair.
-      setDernieres(d)
-    })()
+    void getDernieresCharges(supabase, userId).then((d) => {
+      if (actif) setDernieres(d)
+    })
     return () => {
       actif = false
     }
-  }, [userId, typeSeance, lieu])
+  }, [userId])
 
   const togg = useCallback((n: string) => {
     setExercicesFaits((f) => (f.includes(n) ? f.filter((y) => y !== n) : [...f, n]))
   }, [])
 
-  const varianteActive = variantes.find((v) => v.id === varianteActiveId) ?? null
-
-  async function changerIntensiteMuscu(profil: ProfilEffort) {
-    if (!varianteActive) return
-    const typePlanning = typeMuscuVersPlanning(typeSeance)
-    const ok = await mettreAJourProfilVariante(supabase, userId, typePlanning, varianteActive.id, profil)
-    if (ok) {
-      setVariantes((prev) => prev.map((v) => (v.id === varianteActive.id ? { ...v, ...profil } : v)))
-    } else {
-      toast.error('Impossible d’enregistrer l’intensité.')
-    }
-  }
-
-  async function selectionnerVariante(id: string | null) {
-    const typePlanning = typeMuscuVersPlanning(typeSeance)
-    const ok = await activerVariante(supabase, userId, typePlanning, lieu, id)
-    if (!ok) {
-      toast.error('Impossible de changer de variante.')
-      return
-    }
-    setVarianteActiveId(id)
-    const v = id ? variantes.find((x) => x.id === id) ?? null : null
-    setCustom(v?.exercices ?? null)
-  }
-
-  async function creerVarianteMuscu(nom: string, exercices: ExerciceCustom[] = []) {
-    const typePlanning = typeMuscuVersPlanning(typeSeance)
-    // Sans contenu (création manuelle), on ouvre directement l'ajout d'exercices.
-    const v = await creerVariante(supabase, userId, typePlanning, lieu, nom, { exercices })
-    if (!v) {
-      toast.error('Création de la variante impossible.')
-      return
-    }
-    setVariantes((prev) => [...prev, v])
-    setVarianteActiveId(v.id)
-    setCustom(exercices)
-    if (!exercices.length) setModale(true)
-    else toast.success(`Programme « ${nom} » créé`)
-  }
-
-  async function renommerVarianteMuscu(id: string, nom: string) {
-    const ok = await renommerVariante(supabase, id, nom)
-    if (ok) setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, nom } : v)))
-    else toast.error('Renommage impossible.')
-  }
-
-  async function supprimerVarianteMuscu(id: string) {
-    const ok = await supprimerVariante(supabase, id)
-    if (!ok) {
-      toast.error('Suppression impossible.')
-      return
-    }
-    setVariantes((prev) => prev.filter((v) => v.id !== id))
-    if (varianteActiveId === id) {
-      const suivante = variantes.find((v) => v.id !== id) ?? null
-      setVarianteActiveId(suivante?.id ?? null)
-      setCustom(suivante?.exercices ?? null)
-    }
-  }
-
-  async function sauvegarderContenuMuscu(exercices: ExerciceCustom[]) {
-    const typePlanning = typeMuscuVersPlanning(typeSeance)
-    if (!varianteActiveId) {
-      const v = await creerVariante(supabase, userId, typePlanning, lieu, 'Séance par défaut', { exercices })
-      if (!v) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('creation-variante')
-      }
-      setVariantes((prev) => [...prev, v])
-      setVarianteActiveId(v.id)
-    } else {
-      const ok = await mettreAJourContenuVariante(supabase, varianteActiveId, { exercices })
-      if (!ok) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('maj-variante')
-      }
-      const id = varianteActiveId
-      setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, exercices } : v)))
-    }
-    setCustom(exercices)
-    toast.success('Séance personnalisée enregistrée')
-  }
+  const changerIntensiteMuscu = prog.changerIntensite
+  const selectionnerVariante = (id: string | null) => prog.selectionner(id)
+  const creerVarianteMuscu = (nom: string, exercices: ExerciceCustom[] = []) => prog.creer(nom, exercices)
+  const renommerVarianteMuscu = prog.renommer
+  const supprimerVarianteMuscu = prog.supprimer
+  const sauvegarderContenuMuscu = prog.sauvegarder
 
   const assistant = aide ? (
     <AssistantSeance

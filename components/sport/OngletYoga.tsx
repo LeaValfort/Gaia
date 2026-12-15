@@ -19,15 +19,7 @@ import { AssistantSeance } from '@/components/sport/aide/AssistantSeance'
 import { BoutonAideSeance } from '@/components/sport/aide/BoutonAideSeance'
 import { ModaleEditPosturesYoga } from '@/components/sport/ModaleEditPosturesYoga'
 import { loggerSeanceYogaClient, modifierSeanceYogaClient } from '@/lib/sport/workouts-client'
-import {
-  activerVariante,
-  creerVariante,
-  getVariantes,
-  mettreAJourContenuVariante,
-  mettreAJourProfilVariante,
-  renommerVariante,
-  supprimerVariante,
-} from '@/lib/db/sport-variantes'
+import { useProgrammesSport } from '@/hooks/useProgrammesSport'
 import { supabase } from '@/lib/supabase'
 import { BannerSuggestionGaia } from '@/components/sport/BannerSuggestionGaia'
 import { adapterPosturesGaia, messageGaiaTousSports } from '@/lib/sport/gaia-adaptation'
@@ -37,8 +29,6 @@ import type {
   Phase,
   PostureYoga,
   PourcentagesGaia,
-  ProfilEffort,
-  SportVariante,
   TypeEffort,
   TypeYoga,
   WorkoutYogaComplet,
@@ -77,13 +67,20 @@ export function OngletYoga({
   const [notes, setNotes] = useState(() => (seanceExistante?.notes ?? '').replace(/^\[\w+\]\s*/, ''))
   const [ch, setCh] = useState(false)
   const [lignesFaites, setLignesFaites] = useState<LigneSeanceLibre[]>(() => seanceExistante?.contenu_libre ?? [])
-  const [variantes, setVariantes] = useState<SportVariante[]>([])
-  const [varianteActiveId, setVarianteActiveId] = useState<string | null>(null)
   const [modalePostures, setModalePostures] = useState(false)
-  const [pret, setPret] = useState(false)
   const [aide, setAide] = useState(false)
 
-  const varianteActive = variantes.find((v) => v.id === varianteActiveId) ?? null
+  const prog = useProgrammesSport<PostureYoga[]>({
+    userId,
+    type: 'yoga',
+    lieu: 'na',
+    lire: (v) => v.postures ?? null,
+    versBase: (postures) => ({ postures }),
+    versLocal: (postures) => ({ postures }),
+    messageEnregistre: 'Postures enregistrées',
+    onCreeVide: () => setModalePostures(true),
+  })
+  const { variantes, varianteActive, varianteActiveId, pret } = prog
   // Plus de séance intégrée : uniquement les postures du programme créé.
   const postures: PostureYoga[] = varianteActive?.postures ?? []
   // Séance Gaia : durées des postures ajustées selon la phase (affichage + timer, le programme ne change pas).
@@ -101,21 +98,6 @@ export function OngletYoga({
     setTimer(false)
   }, [seanceExistante, date])
 
-  useEffect(() => {
-    let actif = true
-    void (async () => {
-      const vs = await getVariantes(supabase, userId, 'yoga', 'na')
-      if (!actif) return
-      setVariantes(vs)
-      // Sans programme actif, on ouvre le premier programme existant.
-      setVarianteActiveId((vs.find((v) => v.est_active) ?? vs[0])?.id ?? null)
-      setPret(true)
-    })()
-    return () => {
-      actif = false
-    }
-  }, [userId])
-
   const toggle = (i: number) =>
     setCoches((s) => {
       const n = new Set(s)
@@ -124,75 +106,14 @@ export function OngletYoga({
       return n
     })
 
-  async function changerIntensiteYoga(profil: ProfilEffort) {
-    if (!varianteActive) return
-    const ok = await mettreAJourProfilVariante(supabase, userId, 'yoga', varianteActive.id, profil)
-    if (ok) {
-      setVariantes((prev) => prev.map((v) => (v.id === varianteActive.id ? { ...v, ...profil } : v)))
-    } else {
-      toast.error('Impossible d’enregistrer l’intensité.')
-    }
-  }
-
+  const changerIntensiteYoga = prog.changerIntensite
   async function selectionnerVarianteYoga(id: string | null) {
-    const ok = await activerVariante(supabase, userId, 'yoga', 'na', id)
-    if (!ok) {
-      toast.error('Impossible de changer de variante.')
-      return
-    }
-    setVarianteActiveId(id)
-    setTimer(false)
+    if ((await prog.selectionner(id)) !== undefined) setTimer(false)
   }
-
-  async function creerVarianteYoga(nom: string, nouvelles: PostureYoga[] = []) {
-    // Sans contenu (création manuelle), on ouvre directement l'ajout de postures.
-    const v = await creerVariante(supabase, userId, 'yoga', 'na', nom, { postures: nouvelles })
-    if (!v) {
-      toast.error('Création de la variante impossible.')
-      return
-    }
-    setVariantes((prev) => [...prev, v])
-    setVarianteActiveId(v.id)
-    if (!nouvelles.length) setModalePostures(true)
-    else toast.success(`Programme « ${nom} » créé`)
-  }
-
-  async function renommerVarianteYoga(id: string, nom: string) {
-    const ok = await renommerVariante(supabase, id, nom)
-    if (ok) setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, nom } : v)))
-    else toast.error('Renommage impossible.')
-  }
-
-  async function supprimerVarianteYoga(id: string) {
-    const ok = await supprimerVariante(supabase, id)
-    if (!ok) {
-      toast.error('Suppression impossible.')
-      return
-    }
-    setVariantes((prev) => prev.filter((v) => v.id !== id))
-    if (varianteActiveId === id) setVarianteActiveId(variantes.find((v) => v.id !== id)?.id ?? null)
-  }
-
-  async function sauvegarderPosturesYoga(nouvelles: PostureYoga[]) {
-    if (!varianteActiveId) {
-      const v = await creerVariante(supabase, userId, 'yoga', 'na', 'Séance par défaut', { postures: nouvelles })
-      if (!v) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('creation-variante')
-      }
-      setVariantes((prev) => [...prev, v])
-      setVarianteActiveId(v.id)
-    } else {
-      const ok = await mettreAJourContenuVariante(supabase, varianteActiveId, { postures: nouvelles })
-      if (!ok) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('maj-variante')
-      }
-      const id = varianteActiveId
-      setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, postures: nouvelles } : v)))
-    }
-    toast.success('Postures enregistrées')
-  }
+  const creerVarianteYoga = (nom: string, nouvelles: PostureYoga[] = []) => prog.creer(nom, nouvelles)
+  const renommerVarianteYoga = prog.renommer
+  const supprimerVarianteYoga = prog.supprimer
+  const sauvegarderPosturesYoga = prog.sauvegarder
 
   async function save() {
     setCh(true)

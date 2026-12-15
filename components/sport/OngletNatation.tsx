@@ -22,15 +22,10 @@ import { ModaleEditBlocsNatation } from '@/components/sport/ModaleEditBlocsNatat
 import { BlocNatationLigne } from '@/components/sport/natation/BlocNatationLigne'
 import { appliquerPourcentage, messagePourcentageGaia } from '@/lib/planning-sport'
 import {
-  activerVariante,
-  creerVariante,
-  getVariantes,
   mettreAJourContenuVariante,
-  mettreAJourProfilVariante,
-  renommerVariante,
-  supprimerVariante,
 } from '@/lib/db/sport-variantes'
 import { supabase } from '@/lib/supabase'
+import { useProgrammesSport } from '@/hooks/useProgrammesSport'
 import {
   POURCENTAGES_GAIA_DEFAUT,
   type BlocNatation,
@@ -38,8 +33,6 @@ import {
   type IntensiteEffort,
   type Phase,
   type PourcentagesGaia,
-  type ProfilEffort,
-  type SportVariante,
   type TypeEffort,
   type WorkoutNatationComplet,
 } from '@/types'
@@ -76,12 +69,22 @@ export function OngletNatation({
   const [ch, setCh] = useState(false)
   const [lignesFaites, setLignesFaites] = useState<LigneSeanceLibre[]>(() => seanceExistante?.contenu_libre ?? [])
   const [mode, setMode] = useState<'normale' | 'gaia'>('normale')
-  const [variantes, setVariantes] = useState<SportVariante[]>([])
-  const [varianteActiveId, setVarianteActiveId] = useState<string | null>(null)
-  const [blocs, setBlocs] = useState<BlocNatation[] | null>(null)
   const [modaleBlocs, setModaleBlocs] = useState(false)
-  const [pret, setPret] = useState(false)
   const [aide, setAide] = useState(false)
+
+  const prog = useProgrammesSport<BlocNatation[]>({
+    userId,
+    type: 'natation',
+    lieu: 'na',
+    lire: (v) => v.blocs_natation ?? null,
+    versBase: (blocsNatation) => ({ blocsNatation }),
+    versLocal: (b) => ({ blocs_natation: b }),
+    messageEnregistre: 'Blocs enregistrés',
+    extraCreation: () => ({ niveauNatation: niv }),
+    onCreeVide: () => setModaleBlocs(true),
+  })
+  const { variantes, varianteActive, varianteActiveId, pret } = prog
+  const blocs = prog.contenu
 
   useEffect(() => {
     setNiv(seanceExistante?.swim.level ?? 1)
@@ -92,113 +95,23 @@ export function OngletNatation({
     setRes(seanceExistante?.feeling ?? 0)
   }, [seanceExistante, date])
 
-  useEffect(() => {
-    let actif = true
-    void (async () => {
-      const vs = await getVariantes(supabase, userId, 'natation', 'na')
-      if (!actif) return
-      setVariantes(vs)
-      // Sans programme actif, on ouvre le premier programme existant.
-      const active = vs.find((v) => v.est_active) ?? vs[0] ?? null
-      setVarianteActiveId(active?.id ?? null)
-      setBlocs(active?.blocs_natation ?? null)
-      setPret(true)
-    })()
-    return () => {
-      actif = false
-    }
-  }, [userId])
-
   // Garde le niveau de base synchronisé, sauf si des blocs personnalisés priment déjà.
   useEffect(() => {
     if (!varianteActiveId || blocs) return
     void mettreAJourContenuVariante(supabase, varianteActiveId, { niveauNatation: niv })
-    setVariantes((prev) => prev.map((v) => (v.id === varianteActiveId ? { ...v, niveau_natation: niv } : v)))
+    prog.majLocale(varianteActiveId, { niveau_natation: niv })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [niv])
 
-  const varianteActive = variantes.find((v) => v.id === varianteActiveId) ?? null
-
-  async function changerIntensiteNatation(profil: ProfilEffort) {
-    if (!varianteActive) return
-    const ok = await mettreAJourProfilVariante(supabase, userId, 'natation', varianteActive.id, profil)
-    if (ok) {
-      setVariantes((prev) => prev.map((v) => (v.id === varianteActive.id ? { ...v, ...profil } : v)))
-    } else {
-      toast.error('Impossible d’enregistrer l’intensité.')
-    }
-  }
-
+  const changerIntensiteNatation = prog.changerIntensite
   async function selectionnerVarianteNatation(id: string | null) {
-    const ok = await activerVariante(supabase, userId, 'natation', 'na', id)
-    if (!ok) {
-      toast.error('Impossible de changer de variante.')
-      return
-    }
-    setVarianteActiveId(id)
-    const v = id ? variantes.find((x) => x.id === id) ?? null : null
+    const v = await prog.selectionner(id)
     if (v?.niveau_natation) setNiv(v.niveau_natation)
-    setBlocs(v?.blocs_natation ?? null)
   }
-
-  async function creerVarianteNatation(nom: string, nouveauxBlocs: BlocNatation[] = []) {
-    // Sans contenu (création manuelle), on ouvre directement l'ajout de blocs.
-    const v = await creerVariante(supabase, userId, 'natation', 'na', nom, { niveauNatation: niv, blocsNatation: nouveauxBlocs })
-    if (!v) {
-      toast.error('Création de la variante impossible.')
-      return
-    }
-    setVariantes((prev) => [...prev, v])
-    setVarianteActiveId(v.id)
-    setBlocs(nouveauxBlocs)
-    if (!nouveauxBlocs.length) setModaleBlocs(true)
-    else toast.success(`Programme « ${nom} » créé`)
-  }
-
-  async function renommerVarianteNatation(id: string, nom: string) {
-    const ok = await renommerVariante(supabase, id, nom)
-    if (ok) setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, nom } : v)))
-    else toast.error('Renommage impossible.')
-  }
-
-  async function supprimerVarianteNatation(id: string) {
-    const ok = await supprimerVariante(supabase, id)
-    if (!ok) {
-      toast.error('Suppression impossible.')
-      return
-    }
-    setVariantes((prev) => prev.filter((v) => v.id !== id))
-    if (varianteActiveId === id) {
-      const suivante = variantes.find((v) => v.id !== id) ?? null
-      setVarianteActiveId(suivante?.id ?? null)
-      setBlocs(suivante?.blocs_natation ?? null)
-    }
-  }
-
-  async function sauvegarderBlocsNatation(nouveauxBlocs: BlocNatation[]) {
-    if (!varianteActiveId) {
-      const v = await creerVariante(supabase, userId, 'natation', 'na', 'Séance par défaut', {
-        niveauNatation: niv,
-        blocsNatation: nouveauxBlocs,
-      })
-      if (!v) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('creation-variante')
-      }
-      setVariantes((prev) => [...prev, v])
-      setVarianteActiveId(v.id)
-    } else {
-      const ok = await mettreAJourContenuVariante(supabase, varianteActiveId, { blocsNatation: nouveauxBlocs })
-      if (!ok) {
-        toast.error('Enregistrement impossible.')
-        throw new Error('maj-variante')
-      }
-      const id = varianteActiveId
-      setVariantes((prev) => prev.map((v) => (v.id === id ? { ...v, blocs_natation: nouveauxBlocs } : v)))
-    }
-    setBlocs(nouveauxBlocs)
-    toast.success('Blocs enregistrés')
-  }
+  const creerVarianteNatation = (nom: string, nouveauxBlocs: BlocNatation[] = []) => prog.creer(nom, nouveauxBlocs)
+  const renommerVarianteNatation = prog.renommer
+  const supprimerVarianteNatation = prog.supprimer
+  const sauvegarderBlocsNatation = prog.sauvegarder
 
   // Plus de séance intégrée par niveau : uniquement les blocs du programme.
   const blocsAffiches = blocs ?? []
