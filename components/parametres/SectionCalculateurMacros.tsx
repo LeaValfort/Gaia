@@ -2,22 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Footprints, Loader2, RotateCcw } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
 import { saveMacroProfile, updateMacroProfile } from '@/lib/db/macro-profiles'
 import { calculerMB, calculerTDEE } from '@/lib/macro-calculator'
 import {
   colonnesLegacyDepuisManuels,
-  LIBELLE_INTENSITE,
   macrosManuelsDepuisProfil,
   recapMacrosPlanning,
   seancesUniquesDuCalendrier,
-  type RecapSeancePlanning,
 } from '@/lib/macros-planning-recap'
 import { getEntreesPlanning } from '@/lib/db/planning-sport-entries'
 import { LABELS_PLANNING } from '@/lib/planning-sport'
@@ -25,7 +19,6 @@ import { supabase } from '@/lib/supabase'
 import type { MacroProfileSaveData } from '@/lib/db/macro-profiles'
 import type {
   MacroProfile,
-  MacrosJour,
   MacrosManuelsParSeance,
   MacrosMode,
   NiveauActivite,
@@ -36,57 +29,23 @@ import type {
   UserPreferences,
 } from '@/types'
 import { cn } from '@/lib/utils'
-
-const ETAPES = ['Profil', 'Mode de vie', 'Objectif', 'Résultats'] as const
-const SOMMEIL_MIN = 4
-const SOMMEIL_MAX = 10
-const POIDS_MIN_KG = 30
-const POIDS_MAX_KG = 200
-const MACROS_MODE_AUTO: MacrosMode = 'auto'
-const MACROS_MODE_MANUEL: MacrosMode = 'manuel'
-const CLE_MACROS_MODE_LOCAL = 'gaia_macros_mode'
-
-function lireModeLocal(): MacrosMode | null {
-  if (typeof window === 'undefined') return null
-  const v = window.localStorage.getItem(CLE_MACROS_MODE_LOCAL)
-  return v === 'manuel' || v === 'auto' ? v : null
-}
-
-function ecrireModeLocal(mode: MacrosMode): void {
-  if (typeof window === 'undefined') return
-  window.localStorage.setItem(CLE_MACROS_MODE_LOCAL, mode)
-}
-
-const DELAI_MOIS_OPTIONS: { value: number; label: string }[] = [
-  { value: 1, label: '1 mois' },
-  { value: 2, label: '2 mois' },
-  { value: 3, label: '3 mois' },
-  { value: 6, label: '6 mois' },
-]
-
-const OPTIONS_ACTIVITE: {
-  id: NiveauActivite
-  label: string
-  description: string
-}[] = [
-  { id: 'sedentaire', label: 'Sédentaire', description: 'Bureau, peu de marche au quotidien' },
-  { id: 'leger', label: 'Légèrement actif', description: '1 à 3 séances légères par semaine' },
-  { id: 'modere', label: 'Modérément actif', description: '3 à 5 séances régulières' },
-  { id: 'actif', label: 'Très actif', description: '6+ séances ou activité physique soutenue' },
-]
-
-const OPTIONS_OBJECTIF: { id: Objectif; label: string; description: string }[] = [
-  { id: 'perte_gras', label: 'Perte de gras', description: 'Déficit marqué pour perdre du poids' },
-  { id: 'recompo', label: 'Recomposition', description: 'Léger déficit, maintien musculaire' },
-  { id: 'maintien', label: 'Maintien', description: 'Stabiliser poids et énergie' },
-]
-
-type LigneManuelle = {
-  kcal: string
-  proteines: string
-  glucides: string
-  lipides: string
-}
+import {
+  ecrireModeLocal,
+  ETAPES,
+  lireModeLocal,
+  macrosVersLigne,
+  MACROS_MODE_AUTO,
+  MACROS_MODE_MANUEL,
+  parseLigneManuelle,
+  profilPourCalcul,
+  type LigneManuelle,
+} from '@/lib/macros/calculateur'
+import { CardRecapSeance } from '@/components/parametres/calculateur/CardRecapSeance'
+import { EtapeModeVie } from '@/components/parametres/calculateur/EtapeModeVie'
+import { EtapeObjectif } from '@/components/parametres/calculateur/EtapeObjectif'
+import { EtapeProfil } from '@/components/parametres/calculateur/EtapeProfil'
+import { CarteMacrosManuelle } from '@/components/parametres/calculateur/CarteMacrosManuelle'
+import { BoutonsEtapes } from '@/components/parametres/calculateur/BoutonsEtapes'
 
 interface SectionCalculateurMacrosProps {
   userId: string
@@ -95,113 +54,6 @@ interface SectionCalculateurMacrosProps {
   seanceProfilsInitiales: SeanceProfil[]
   onUpdate: (updates: Partial<Omit<UserPreferences, 'id' | 'user_id'>>) => Promise<boolean>
   onMacrosModeChange: (mode: MacrosMode) => Promise<boolean>
-}
-
-function profilPourCalcul(
-  userId: string,
-  poids: number,
-  poidsCibleKg: number | null,
-  delaiMois: number | null,
-  taille: number,
-  age: number,
-  objectif: Objectif,
-  activite: NiveauActivite,
-  sommeil: number,
-  pas: number
-): MacroProfile {
-  return {
-    id: '',
-    user_id: userId,
-    poids_kg: poids,
-    poids_cible_kg: poidsCibleKg,
-    delai_mois: delaiMois,
-    taille_cm: taille,
-    age,
-    objectif,
-    activite,
-    sommeil_heures: sommeil,
-    pas_quotidiens: pas,
-    mb: null,
-    tdee: null,
-    kcal_base: null,
-    proteines_g: null,
-    glucides_g: null,
-    lipides_g: null,
-    kcal_sport: null,
-    proteines_sport_g: null,
-    glucides_sport_g: null,
-    lipides_sport_g: null,
-    kcal_repos: null,
-    proteines_repos_g: null,
-    glucides_repos_g: null,
-    lipides_repos_g: null,
-    macros_manuels: null,
-    updated_at: new Date().toISOString(),
-  }
-}
-
-function macrosVersLigne(m: MacrosJour): LigneManuelle {
-  return {
-    kcal: String(m.kcal),
-    proteines: String(m.proteines),
-    glucides: String(m.glucides),
-    lipides: String(m.lipides),
-  }
-}
-
-function parseLigneManuelle(ligne: LigneManuelle): MacrosJour | null {
-  const kcal = parseInt(ligne.kcal, 10)
-  const proteines = parseInt(ligne.proteines, 10)
-  const glucides = parseInt(ligne.glucides, 10)
-  const lipides = parseInt(ligne.lipides, 10)
-  if (
-    !Number.isFinite(kcal) ||
-    !Number.isFinite(proteines) ||
-    !Number.isFinite(glucides) ||
-    !Number.isFinite(lipides)
-  ) {
-    return null
-  }
-  return { kcal, proteines, glucides, lipides }
-}
-
-function CardRecapSeance({ item }: { item: RecapSeancePlanning }) {
-  const { macros, profilEffort, titre, emoji } = item
-  return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-          <span aria-hidden>{emoji}</span> {titre}
-        </p>
-        <Badge
-          variant="outline"
-          className="border-amber-600/40 text-[10px] text-amber-800 dark:text-amber-200"
-        >
-          {LIBELLE_INTENSITE[profilEffort.intensite]}
-        </Badge>
-      </div>
-      <dl className="space-y-1.5 text-sm">
-        <div className="flex justify-between gap-2">
-          <dt className="text-neutral-500 dark:text-neutral-400">Kcal</dt>
-          <dd className="font-semibold tabular-nums text-neutral-900 dark:text-neutral-50">
-            {macros.kcal}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt className="text-neutral-500 dark:text-neutral-400">Protéines</dt>
-          <dd className="font-medium tabular-nums">{macros.proteines} g</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt className="text-neutral-500 dark:text-neutral-400">Glucides</dt>
-          <dd className="font-medium tabular-nums">{macros.glucides} g</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt className="text-neutral-500 dark:text-neutral-400">Lipides</dt>
-          <dd className="font-medium tabular-nums">{macros.lipides} g</dd>
-        </div>
-      </dl>
-    </div>
-  )
 }
 
 export function SectionCalculateurMacros({
@@ -572,53 +424,14 @@ export function SectionCalculateurMacros({
               const enSave = chargementCarte === seanceType
               if (!ligne) return null
               return (
-                <div
+                <CarteMacrosManuelle
                   key={seanceType}
-                  className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800"
-                >
-                  <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
-                    {LABELS_PLANNING[seanceType].emoji}{' '}
-                    {meta?.titre ?? LABELS_PLANNING[seanceType].label}
-                  </p>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(
-                      [
-                        ['kcal', 'kcal'],
-                        ['proteines', 'P'],
-                        ['glucides', 'G'],
-                        ['lipides', 'L'],
-                      ] as const
-                    ).map(([champ, lib]) => (
-                      <div key={champ} className="space-y-1">
-                        <Label className="text-[10px] text-muted-foreground">{lib}</Label>
-                        <Input
-                          type="number"
-                          min={0}
-                          disabled={enSave}
-                          value={ligne[champ]}
-                          onChange={(e) => majLigneManuelle(seanceType, champ, e.target.value)}
-                          className="h-8 px-1.5 text-xs dark:bg-neutral-950"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={enSave}
-                    onClick={() => void sauvegarderCarteManuelle(seanceType)}
-                  >
-                    {enSave ? (
-                      <>
-                        <Loader2 className="size-4 animate-spin" />
-                        …
-                      </>
-                    ) : (
-                      'Enregistrer'
-                    )}
-                  </Button>
-                </div>
+                  titre={`${LABELS_PLANNING[seanceType].emoji} ${meta?.titre ?? LABELS_PLANNING[seanceType].label}`}
+                  ligne={ligne}
+                  enSave={enSave}
+                  onChange={(champ, valeur) => majLigneManuelle(seanceType, champ, valeur)}
+                  onEnregistrer={() => void sauvegarderCarteManuelle(seanceType)}
+                />
               )
             })}
           </div>
@@ -645,170 +458,15 @@ export function SectionCalculateurMacros({
             </nav>
 
             {etape === 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="macro-poids">Poids actuel (kg)</Label>
-                  <Input
-                    id="macro-poids"
-                    type="number"
-                    min={POIDS_MIN_KG}
-                    max={POIDS_MAX_KG}
-                    step={0.1}
-                    value={poids}
-                    onChange={(e) => setPoids(e.target.value)}
-                    className="bg-white dark:bg-neutral-950"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="macro-poids-cible">Poids cible (kg)</Label>
-                  <Input
-                    id="macro-poids-cible"
-                    type="number"
-                    min={POIDS_MIN_KG}
-                    max={POIDS_MAX_KG}
-                    step={0.1}
-                    value={poidsCible}
-                    onChange={(e) => setPoidsCible(e.target.value)}
-                    className="bg-white dark:bg-neutral-950"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="macro-delai">Délai souhaité</Label>
-                  <select
-                    id="macro-delai"
-                    value={delaiMois ?? ''}
-                    onChange={(e) => {
-                      const v = parseInt(e.target.value, 10)
-                      setDelaiMois(Number.isFinite(v) ? v : null)
-                    }}
-                    className={cn(
-                      'flex h-9 w-full rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm shadow-xs',
-                      'focus-visible:border-amber-600 focus-visible:ring-amber-600/30 focus-visible:ring-[3px] outline-none',
-                      'dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50'
-                    )}
-                  >
-                    <option value="" disabled>
-                      Choisir…
-                    </option>
-                    {DELAI_MOIS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="macro-taille">Taille (cm)</Label>
-                  <Input
-                    id="macro-taille"
-                    type="number"
-                    min={120}
-                    max={220}
-                    value={taille}
-                    onChange={(e) => setTaille(e.target.value)}
-                    className="bg-white dark:bg-neutral-950"
-                  />
-                </div>
-                <div className="space-y-2 sm:col-span-2 sm:max-w-[50%]">
-                  <Label htmlFor="macro-age">Âge</Label>
-                  <Input
-                    id="macro-age"
-                    type="number"
-                    min={14}
-                    max={99}
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    className="bg-white dark:bg-neutral-950"
-                  />
-                </div>
-              </div>
+              <EtapeProfil poids={poids} setPoids={setPoids} poidsCible={poidsCible} setPoidsCible={setPoidsCible} delaiMois={delaiMois} setDelaiMois={setDelaiMois} taille={taille} setTaille={setTaille} age={age} setAge={setAge} />
             ) : null}
 
             {etape === 1 ? (
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label>Niveau d&apos;activité général</Label>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {OPTIONS_ACTIVITE.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setActivite(opt.id)}
-                        className={cn(
-                          'rounded-xl border p-3 text-left transition-colors',
-                          activite === opt.id
-                            ? 'border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950/30'
-                            : 'border-neutral-200 bg-white hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-neutral-700'
-                        )}
-                      >
-                        <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-                          {opt.label}
-                        </p>
-                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                          {opt.description}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="macro-sommeil">Qualité du sommeil</Label>
-                    <span className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
-                      {sommeil} h / nuit
-                    </span>
-                  </div>
-                  <Slider
-                    id="macro-sommeil"
-                    min={SOMMEIL_MIN}
-                    max={SOMMEIL_MAX}
-                    value={sommeil}
-                    onValueChange={setSommeil}
-                    aria-label="Heures de sommeil par nuit"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="macro-pas" className="flex items-center gap-1.5">
-                    <Footprints className="size-3.5" aria-hidden />
-                    Pas quotidiens moyens
-                  </Label>
-                  <Input
-                    id="macro-pas"
-                    type="number"
-                    min={0}
-                    max={50000}
-                    step={500}
-                    value={pas}
-                    onChange={(e) => setPas(e.target.value)}
-                    className="bg-white dark:bg-neutral-950"
-                  />
-                </div>
-              </div>
+              <EtapeModeVie activite={activite} setActivite={setActivite} sommeil={sommeil} setSommeil={setSommeil} pas={pas} setPas={setPas} />
             ) : null}
 
             {etape === 2 ? (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {OPTIONS_OBJECTIF.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setObjectif(opt.id)}
-                    className={cn(
-                      'rounded-xl border p-3 text-left transition-colors',
-                      objectif === opt.id
-                        ? 'border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950/30'
-                        : 'border-neutral-200 bg-white hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-neutral-700'
-                    )}
-                  >
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-                      {opt.label}
-                    </p>
-                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                      {opt.description}
-                    </p>
-                  </button>
-                ))}
-              </div>
+              <EtapeObjectif objectif={objectif} setObjectif={setObjectif} />
             ) : null}
 
             {etape === 3 && resultatsAuto ? (
@@ -825,77 +483,18 @@ export function SectionCalculateurMacros({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              {etape > 0 && etape < 3 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={etapePrecedente}
-                  disabled={chargement}
-                >
-                  <ChevronLeft className="size-4" />
-                  Précédent
-                </Button>
-              ) : null}
-
-              {etape < 2 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="ml-auto bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-600"
-                  onClick={etapeSuivante}
-                >
-                  Suivant
-                  <ChevronRight className="size-4" />
-                </Button>
-              ) : null}
-
-              {etape === 2 ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="ml-auto bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-600"
-                  onClick={() => {
-                    if (validerEtapeCourante()) setEtape(3)
-                  }}
-                >
-                  Voir les résultats
-                  <ChevronRight className="size-4" />
-                </Button>
-              ) : null}
-
-              {etape === 3 ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={reinitialiser}
-                    disabled={chargement}
-                  >
-                    <RotateCcw className="size-4" />
-                    Recalculer
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="ml-auto bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-600"
-                    onClick={() => void appliquerMacros()}
-                    disabled={chargement || !resultatsAuto}
-                  >
-                    {chargement ? (
-                      <>
-                        <Loader2 className="size-4 animate-spin" />
-                        Enregistrement…
-                      </>
-                    ) : (
-                      'Appliquer ces macros'
-                    )}
-                  </Button>
-                </>
-              ) : null}
-            </div>
+            <BoutonsEtapes
+              etape={etape}
+              chargement={chargement}
+              peutAppliquer={!!resultatsAuto}
+              onPrecedent={etapePrecedente}
+              onSuivant={etapeSuivante}
+              onVoirResultats={() => {
+                if (validerEtapeCourante()) setEtape(3)
+              }}
+              onRecalculer={reinitialiser}
+              onAppliquer={() => void appliquerMacros()}
+            />
           </>
       ) : (
         <Button
