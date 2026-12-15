@@ -1,4 +1,4 @@
-import Link from 'next/link'
+
 import { CarteEau } from '@/components/accueil/CarteEau'
 import { objectifVerres } from '@/lib/hydratation'
 import { CartePilule } from '@/components/cycle/sans-regles/CartePilule'
@@ -12,7 +12,6 @@ import { getRdvSante, getSanteProfil } from '@/lib/db/sante'
 import { rdvProches, tousLesRdv } from '@/lib/sante/rdv'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { Heart } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { creerClientServeur } from '@/lib/supabase-server'
 import { getDonneesCyclePourAffichage } from '@/lib/db/cycles'
@@ -41,6 +40,8 @@ import {
   type Phase,
   type TypeVarianteSport,
 } from '@/types'
+import { prenomUtilisatrice } from '@/lib/prenom'
+import { EnTeteAccueil } from '@/components/today/EnTeteAccueil'
 
 const TYPES_VARIANTES_MACROS: TypeVarianteSport[] = ['muscu_full', 'muscu_upper', 'natation', 'yoga']
 
@@ -157,48 +158,14 @@ export default async function PageAujourdhui({
     }
   }
 
-  const prenom =
-    user?.user_metadata?.full_name?.trim().split(/\s+/)[0] ??
-    user?.user_metadata?.first_name?.trim() ??
-    user?.email?.split('@')[0] ??
-    'toi'
+  const prenom = prenomUtilisatrice(user)
   const phaseHeader: Phase | null = sansSuivi ? null : phase
 
   return (
     <div className="min-h-screen bg-[#F8F7FF] dark:bg-gray-950 page-accueil">
       <Nav phase={phaseHeader} sansCycle={sansSuivi} prenom={prenom} />
       <div className="max-w-4xl mx-auto px-6 py-6 pb-24">
-        <header className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                Bonjour {prenom}
-              </h1>
-              <Link
-                href="/proches"
-                title="Proches"
-                aria-label="Proches"
-                className="shrink-0 text-neutral-500 transition-colors hover:text-amber-600 dark:text-neutral-400 dark:hover:text-amber-500"
-              >
-                <Heart className="size-5" strokeWidth={2} aria-hidden />
-              </Link>
-            </div>
-            <p className="mt-0.5 text-sm capitalize text-neutral-500 dark:text-neutral-400">
-              {dateAffichee}
-            </p>
-            <Link
-              href="/progression"
-              className="mt-1.5 inline-block text-sm text-muted-foreground transition-colors hover:text-primary dark:text-neutral-400 dark:hover:text-amber-500"
-            >
-              Voir ma progression →
-            </Link>
-          </div>
-          {phaseHeader && jourDuCycle != null ? (
-            <span className="shrink-0 inline-flex rounded-full bg-amber-600 px-2.5 py-1 text-xs font-medium text-white">
-              {phaseHeader} · J{jourDuCycle}
-            </span>
-          ) : null}
-        </header>
+        <EnTeteAccueil prenom={prenom} dateAffichee={dateAffichee} phase={phaseHeader} jourDuCycle={jourDuCycle} />
 
         <div className="flex flex-col gap-4">
           <RdvSanteProches rdvs={rdvSante} />

@@ -22,6 +22,7 @@ import { Nav } from '@/components/shared/Nav'
 import { cn } from '@/lib/utils'
 import type { MacrosCiblesJour, Phase, TypeVarianteSport } from '@/types'
 import { DEFAULT_MODE_UTILISATEUR } from '@/types'
+import { prenomUtilisatrice } from '@/lib/prenom'
 
 const TYPES_VARIANTES_MACROS: TypeVarianteSport[] = ['muscu_full', 'muscu_upper', 'natation', 'yoga']
 
@@ -34,11 +35,7 @@ export default async function PageAlimentation() {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const prenom =
-    user.user_metadata?.full_name?.trim().split(/\s+/)[0] ??
-    (user.user_metadata?.first_name as string | undefined)?.trim() ??
-    user.email?.split('@')[0] ??
-    'toi'
+  const prenom = prenomUtilisatrice(user)
 
   const today = new Date()
   const weekStart = getLundiSemaine(today)

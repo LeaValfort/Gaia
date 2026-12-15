@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { creerClientServeur } from '@/lib/supabase-server'
 import SportPageClient from './SportPageClient'
+import { prenomUtilisatrice } from '@/lib/prenom'
 
 /**
  * Page Sport : l'utilisatrice est vérifiée ici, côté serveur (rapide, jeton vérifié
@@ -13,11 +14,7 @@ export default async function SportPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const prenom =
-    (user.user_metadata?.full_name as string | undefined)?.trim().split(/\s+/)[0] ??
-    (user.user_metadata?.first_name as string | undefined) ??
-    user.email?.split('@')[0] ??
-    'toi'
+  const prenom = prenomUtilisatrice(user)
 
   return <SportPageClient userId={user.id} prenom={prenom} />
 }

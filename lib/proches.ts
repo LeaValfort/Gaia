@@ -1,5 +1,6 @@
 import { getConseilPartenaire } from '@/lib/data/conseils-partenaire'
 import type { DailyLog, Phase, ProchePartageData, ProcheStatus, VisibiliteProche } from '@/types'
+import { prenomUtilisatrice } from '@/lib/prenom'
 
 const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
@@ -21,15 +22,7 @@ export function prenomAffichageDepuisUser(user: {
   email?: string | null
   user_metadata?: Record<string, unknown> | null
 }): string {
-  const meta = user.user_metadata
-  if (meta && typeof meta.full_name === 'string' && meta.full_name.trim()) {
-    return meta.full_name.trim().split(/\s+/)[0]!
-  }
-  if (meta && typeof meta.first_name === 'string' && meta.first_name.trim()) {
-    return meta.first_name.trim()
-  }
-  const mail = user.email?.split('@')[0]
-  return mail?.trim() || 'Ton partenaire'
+  return prenomUtilisatrice(user, 'Ton partenaire')
 }
 
 const BASE_URL_DEFAUT = 'https://gaia-virid-alpha.vercel.app'

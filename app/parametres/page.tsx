@@ -9,6 +9,7 @@ import { getSources } from '@/lib/db/sources'
 import { getEnseignes } from '@/lib/db/enseignes'
 import { Nav } from '@/components/shared/Nav'
 import { ParametresClient } from '@/components/parametres/ParametresClient'
+import { prenomUtilisatrice } from '@/lib/prenom'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,11 +38,7 @@ export default async function PageParametres({ searchParams }: PageParametresPro
     getEnseignes(supabase, user.id),
   ])
 
-  const prenom =
-    user.user_metadata?.full_name?.trim().split(/\s+/)[0] ??
-    (user.user_metadata?.first_name as string | undefined)?.trim() ??
-    user.email?.split('@')[0] ??
-    'toi'
+  const prenom = prenomUtilisatrice(user)
 
   return (
     <div className="min-h-screen bg-[#F8F7FF] dark:bg-gray-950">

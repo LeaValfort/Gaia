@@ -31,6 +31,7 @@ import { getUserPreferences } from '@/lib/db/parametres'
 import { creerClientServeur } from '@/lib/supabase-server'
 import { cn } from '@/lib/utils'
 import type { Phase } from '@/types'
+import { prenomUtilisatrice } from '@/lib/prenom'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +59,7 @@ export default async function PageCycle({ searchParams }: PageProps) {
       getDailyLogsParMois(avant.getFullYear(), avant.getMonth() + 1),
       getDailyLogParDate(format(auj, 'yyyy-MM-dd')),
     ])
-    const prenomSr = user.user_metadata?.full_name?.trim().split(/\s+/)[0] ?? user.email?.split('@')[0] ?? 'toi'
+    const prenomSr = prenomUtilisatrice(user)
     return (
       <div className="min-h-screen bg-[#F8F7FF] dark:bg-gray-950">
         <Nav phase={null} sansCycle prenom={prenomSr} />
@@ -120,11 +121,7 @@ export default async function PageCycle({ searchParams }: PageProps) {
   const bandeauApprentissage =
     stats && stats.fiabilite !== 'haute' && (stats.nb_cycles_utilise ?? 0) < 5
 
-  const prenom =
-    user?.user_metadata?.full_name?.trim().split(/\s+/)[0] ??
-    user?.user_metadata?.first_name?.trim() ??
-    user?.email?.split('@')[0] ??
-    'toi'
+  const prenom = prenomUtilisatrice(user)
   const phaseNav: Phase | null = conseilAujourdhui?.phase ?? null
 
   return (
