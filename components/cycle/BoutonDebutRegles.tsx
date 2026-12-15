@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { Droplets } from 'lucide-react'
 import { toast } from 'sonner'
-import { signalerDebutCycle } from '@/lib/db/cycles'
+import { signalerDebutCycle } from '@/lib/db/cycles-debut'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

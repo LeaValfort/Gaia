@@ -1,31 +1,26 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { saveMacroProfile, updateMacroProfile } from '@/lib/db/macro-profiles'
+import { saveMacroProfile } from '@/lib/db/macro-profiles'
 import { calculerMB, calculerTDEE } from '@/lib/macro-calculator'
 import {
   colonnesLegacyDepuisManuels,
-  macrosManuelsDepuisProfil,
   recapMacrosPlanning,
   seancesUniquesDuCalendrier,
 } from '@/lib/macros-planning-recap'
 import { getEntreesPlanning } from '@/lib/db/planning-sport-entries'
-import { LABELS_PLANNING } from '@/lib/planning-sport'
 import { supabase } from '@/lib/supabase'
 import type { MacroProfileSaveData } from '@/lib/db/macro-profiles'
 import type {
   MacroProfile,
   MacrosManuelsParSeance,
   MacrosMode,
-  NiveauActivite,
-  Objectif,
   PlanningSportEntry,
   SeanceProfil,
-  TypePlanningJour,
   UserPreferences,
 } from '@/types'
 import { cn } from '@/lib/utils'
@@ -33,18 +28,16 @@ import {
   ecrireModeLocal,
   ETAPES,
   lireModeLocal,
-  macrosVersLigne,
   MACROS_MODE_AUTO,
   MACROS_MODE_MANUEL,
-  parseLigneManuelle,
   profilPourCalcul,
-  type LigneManuelle,
 } from '@/lib/macros/calculateur'
+import { useQuestionnaireMacros } from '@/hooks/useQuestionnaireMacros'
+import { ModeMacrosManuel } from '@/components/parametres/calculateur/ModeMacrosManuel'
 import { CardRecapSeance } from '@/components/parametres/calculateur/CardRecapSeance'
 import { EtapeModeVie } from '@/components/parametres/calculateur/EtapeModeVie'
 import { EtapeObjectif } from '@/components/parametres/calculateur/EtapeObjectif'
 import { EtapeProfil } from '@/components/parametres/calculateur/EtapeProfil'
-import { CarteMacrosManuelle } from '@/components/parametres/calculateur/CarteMacrosManuelle'
 import { BoutonsEtapes } from '@/components/parametres/calculateur/BoutonsEtapes'
 
 interface SectionCalculateurMacrosProps {
@@ -65,28 +58,17 @@ export function SectionCalculateurMacros({
   onMacrosModeChange,
 }: SectionCalculateurMacrosProps) {
   const router = useRouter()
+  const q = useQuestionnaireMacros(profilInitial)
+  const { etape, setEtape, poids, setPoids, poidsCible, setPoidsCible, delaiMois, setDelaiMois, taille, setTaille, age, setAge } = q
+  const { activite, setActivite, sommeil, setSommeil, pas, setPas, objectif, setObjectif, erreur, setErreur, numeriques } = q
+  const { reinitialiser, validerEtapeCourante, etapeSuivante, etapePrecedente } = q
   const [entreesPlanning, setEntreesPlanning] = useState<PlanningSportEntry[]>([])
   const [mode, setMode] = useState<MacrosMode>(
     prefs.macros_mode ?? lireModeLocal() ?? MACROS_MODE_AUTO
   )
-  const [etape, setEtape] = useState(0)
-  const [poids, setPoids] = useState('')
-  const [poidsCible, setPoidsCible] = useState('')
-  const [delaiMois, setDelaiMois] = useState<number | null>(null)
-  const [taille, setTaille] = useState('')
-  const [age, setAge] = useState('')
-  const [activite, setActivite] = useState<NiveauActivite | null>(null)
-  const [sommeil, setSommeil] = useState(7)
-  const [pas, setPas] = useState('8000')
-  const [objectif, setObjectif] = useState<Objectif | null>(null)
   const [chargement, setChargement] = useState(false)
   const [chargementMode, setChargementMode] = useState(false)
-  const [chargementCarte, setChargementCarte] = useState<TypePlanningJour | null>(null)
   const [stepperOuvert, setStepperOuvert] = useState(false)
-  const [erreur, setErreur] = useState<string | null>(null)
-  const [lignesManuelles, setLignesManuelles] = useState<Partial<Record<TypePlanningJour, LigneManuelle>>>(
-    {}
-  )
 
   useEffect(() => {
     setMode(prefs.macros_mode ?? lireModeLocal() ?? MACROS_MODE_AUTO)
@@ -101,36 +83,6 @@ export function SectionCalculateurMacros({
       actif = false
     }
   }, [userId])
-
-  useEffect(() => {
-    if (!profilInitial) return
-    setPoids(String(profilInitial.poids_kg))
-    setPoidsCible(
-      profilInitial.poids_cible_kg != null ? String(profilInitial.poids_cible_kg) : ''
-    )
-    setDelaiMois(profilInitial.delai_mois)
-    setTaille(String(profilInitial.taille_cm))
-    setAge(String(profilInitial.age))
-    setActivite(profilInitial.activite)
-    setSommeil(profilInitial.sommeil_heures)
-    setPas(String(profilInitial.pas_quotidiens))
-    setObjectif(profilInitial.objectif)
-  }, [profilInitial])
-
-  const numeriques = useMemo(() => {
-    const p = parseFloat(poids)
-    const pc = parseFloat(poidsCible)
-    const t = parseFloat(taille)
-    const a = parseInt(age, 10)
-    const ps = parseInt(pas, 10)
-    return {
-      poids: Number.isFinite(p) ? p : 0,
-      poidsCible: Number.isFinite(pc) ? pc : 0,
-      taille: Number.isFinite(t) ? t : 0,
-      age: Number.isFinite(a) ? a : 0,
-      pas: Number.isFinite(ps) ? ps : 0,
-    }
-  }, [poids, poidsCible, taille, age, pas])
 
   const profilCalcule = useMemo(() => {
     if (!activite || !objectif) return null
@@ -171,30 +123,6 @@ export function SectionCalculateurMacros({
 
   const typesPlanning = useMemo(() => seancesUniquesDuCalendrier(entreesPlanning), [entreesPlanning])
 
-  const initLignesManuelles = useCallback(() => {
-    const stocke = macrosManuelsDepuisProfil(profilInitial)
-    const next: Partial<Record<TypePlanningJour, LigneManuelle>> = {}
-    for (const t of typesPlanning) {
-      if (stocke[t]) {
-        next[t] = macrosVersLigne(stocke[t]!)
-        continue
-      }
-      if (profilCalcule && recapPlanning) {
-        const card = recapPlanning.find((c) => c.seanceType === t)
-        if (card) {
-          next[t] = macrosVersLigne(card.macros)
-          continue
-        }
-      }
-      next[t] = { kcal: '', proteines: '', glucides: '', lipides: '' }
-    }
-    setLignesManuelles(next)
-  }, [profilInitial, profilCalcule, recapPlanning, typesPlanning])
-
-  useEffect(() => {
-    if (mode === MACROS_MODE_MANUEL) initLignesManuelles()
-  }, [mode, initLignesManuelles])
-
   async function changerMode(nouveau: MacrosMode) {
     if (nouveau === mode || chargementMode) return
     setErreur(null)
@@ -212,63 +140,6 @@ export function SectionCalculateurMacros({
       ecrireModeLocal(nouveau)
     }
     setChargementMode(false)
-  }
-
-  function reinitialiser() {
-    setEtape(0)
-    setPoids('')
-    setPoidsCible('')
-    setDelaiMois(null)
-    setTaille('')
-    setAge('')
-    setActivite(null)
-    setSommeil(7)
-    setPas('8000')
-    setObjectif(null)
-    setErreur(null)
-  }
-
-  function validerEtapeCourante(): boolean {
-    setErreur(null)
-    if (etape === 0) {
-      if (numeriques.poids <= 0 || numeriques.taille <= 0 || numeriques.age <= 0) {
-        setErreur('Renseigne un poids, une taille et un âge valides.')
-        return false
-      }
-      if (numeriques.poidsCible <= 0) {
-        setErreur('Indique un poids cible valide.')
-        return false
-      }
-      if (delaiMois == null) {
-        setErreur('Choisis un délai pour atteindre ton poids cible.')
-        return false
-      }
-    }
-    if (etape === 1) {
-      if (!activite) {
-        setErreur('Choisis ton niveau d’activité.')
-        return false
-      }
-      if (numeriques.pas < 0) {
-        setErreur('Indique un nombre de pas valide.')
-        return false
-      }
-    }
-    if (etape === 2 && !objectif) {
-      setErreur('Choisis un objectif.')
-      return false
-    }
-    return true
-  }
-
-  function etapeSuivante() {
-    if (!validerEtapeCourante()) return
-    setEtape((e) => Math.min(e + 1, ETAPES.length - 1))
-  }
-
-  function etapePrecedente() {
-    setErreur(null)
-    setEtape((e) => Math.max(e - 1, 0))
   }
 
   async function appliquerMacros() {
@@ -313,60 +184,6 @@ export function SectionCalculateurMacros({
     } finally {
       setChargement(false)
     }
-  }
-
-  async function sauvegarderCarteManuelle(seanceType: TypePlanningJour) {
-    const ligne = lignesManuelles[seanceType]
-    if (!ligne) return
-    const macros = parseLigneManuelle(ligne)
-    if (!macros) {
-      setErreur('Renseigne des valeurs numériques valides pour cette séance.')
-      toast.error('Valeurs invalides')
-      return
-    }
-
-    setChargementCarte(seanceType)
-    setErreur(null)
-    try {
-      if (!profilInitial) {
-        throw new Error(
-          'Crée d’abord ton profil via le calculateur automatique (étapes 1 à 3), puis reviens en saisie manuelle.'
-        )
-      }
-
-      const existant = macrosManuelsDepuisProfil(profilInitial)
-      const macrosManuels: MacrosManuelsParSeance = {
-        ...existant,
-        [seanceType]: macros,
-      }
-
-      await updateMacroProfile(userId, {
-        macros_manuels: macrosManuels,
-        ...colonnesLegacyDepuisManuels(macrosManuels),
-      })
-
-      toast.success('Macros enregistrées')
-      router.refresh()
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Erreur lors de l’enregistrement.'
-      setErreur(msg)
-      toast.error(msg)
-    } finally {
-      setChargementCarte(null)
-    }
-  }
-
-  function majLigneManuelle(seanceType: TypePlanningJour, champ: keyof LigneManuelle, valeur: string) {
-    setLignesManuelles((prev) => ({
-      ...prev,
-      [seanceType]: {
-        kcal: prev[seanceType]?.kcal ?? '',
-        proteines: prev[seanceType]?.proteines ?? '',
-        glucides: prev[seanceType]?.glucides ?? '',
-        lipides: prev[seanceType]?.lipides ?? '',
-        [champ]: valeur,
-      },
-    }))
   }
 
   return (
@@ -416,26 +233,14 @@ export function SectionCalculateurMacros({
       ) : null}
 
       {mode === MACROS_MODE_MANUEL ? (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {typesPlanning.map((seanceType) => {
-              const meta = recapPlanning?.find((c) => c.seanceType === seanceType)
-              const ligne = lignesManuelles[seanceType]
-              const enSave = chargementCarte === seanceType
-              if (!ligne) return null
-              return (
-                <CarteMacrosManuelle
-                  key={seanceType}
-                  titre={`${LABELS_PLANNING[seanceType].emoji} ${meta?.titre ?? LABELS_PLANNING[seanceType].label}`}
-                  ligne={ligne}
-                  enSave={enSave}
-                  onChange={(champ, valeur) => majLigneManuelle(seanceType, champ, valeur)}
-                  onEnregistrer={() => void sauvegarderCarteManuelle(seanceType)}
-                />
-              )
-            })}
-          </div>
-        </div>
+        <ModeMacrosManuel
+          userId={userId}
+          profilInitial={profilInitial}
+          profilCalculeDispo={!!profilCalcule}
+          typesPlanning={typesPlanning}
+          recapPlanning={recapPlanning}
+          onErreur={setErreur}
+        />
       ) : stepperOuvert ? (
         <>
             <nav aria-label="Étapes du calculateur" className="flex gap-1">
