@@ -2,6 +2,7 @@
 
 import { creerClientServeur } from '@/lib/supabase-server'
 import type { Todo } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 /**
  * Récupère les todos du jour pour l'utilisatrice connectée.
@@ -103,7 +104,7 @@ export async function creerTodo(date: string, text: string): Promise<Todo | null
 /**
  * Bascule l'état fait/pas fait d'un todo.
  */
-export async function toggleTodo(id: string, done: boolean): Promise<void> {
+export async function toggleTodo(id: string, done: boolean): Promise<ResultatEcriture> {
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase
@@ -112,15 +113,17 @@ export async function toggleTodo(id: string, done: boolean): Promise<void> {
       .eq('id', id)
 
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur toggleTodo:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 
 /**
  * Supprime un todo.
  */
-export async function supprimerTodo(id: string): Promise<void> {
+export async function supprimerTodo(id: string): Promise<ResultatEcriture> {
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase
@@ -129,8 +132,10 @@ export async function supprimerTodo(id: string): Promise<void> {
       .eq('id', id)
 
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur supprimerTodo:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 

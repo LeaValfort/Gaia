@@ -1501,3 +1501,9 @@ export interface ReglagesPilule {
   /** HH:MM, heure de Paris. */
   heure: string
 }
+
+/** Résultat d'une écriture en base : l'erreur est renvoyée à l'appelant, jamais avalée. */
+export interface ResultatEcriture {
+  ok: boolean
+  message?: string
+}

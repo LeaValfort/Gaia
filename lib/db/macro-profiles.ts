@@ -2,6 +2,7 @@
 
 import { creerClientServeur } from '@/lib/supabase-server'
 import type { MacroProfile, MacrosManuelsParSeance, NiveauActivite, Objectif } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 /** Données enregistrables (création ou upsert complet). */
 export type MacroProfileSaveData = {
@@ -114,13 +115,15 @@ export async function updateMacroProfile(
 /**
  * Supprime le profil macros de l'utilisatrice.
  */
-export async function deleteMacroProfile(userId: string): Promise<void> {
+export async function deleteMacroProfile(userId: string): Promise<ResultatEcriture> {
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase.from('macro_profiles').delete().eq('user_id', userId)
 
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur deleteMacroProfile:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }

@@ -1,5 +1,6 @@
 'use server'
 
+import { cache } from 'react'
 import { creerClientServeur } from '@/lib/supabase-server'
 import type { MacrosMode, PourcentagesGaia, UserPreferences } from '@/types'
 import {
@@ -39,7 +40,9 @@ function estErreurColonneMacrosMode(message: string): boolean {
 }
 
 /** Préférences de l’utilisatrice connectée (null si non connectée ou aucune ligne). */
-export async function getUserPreferences(): Promise<UserPreferences | null> {
+// Mémorisé pour la durée d'un rendu serveur : plusieurs composants peuvent le
+// demander sans refaire la requête (sans effet dans une server action).
+async function lireUserPreferencesSansCache(): Promise<UserPreferences | null> {
   try {
     const supabase = await creerClientServeur()
     const { data: { user } } = await supabase.auth.getUser()
@@ -57,6 +60,16 @@ export async function getUserPreferences(): Promise<UserPreferences | null> {
     console.error('Erreur getUserPreferences:', erreur)
     return null
   }
+}
+const lireUserPreferences = cache(lireUserPreferencesSansCache)
+
+export async function getUserPreferences(): Promise<UserPreferences | null> {
+  return lireUserPreferences()
+}
+
+/** Relecture sans mémorisation, juste après une écriture dans le même rendu. */
+export async function getUserPreferencesFraiches(): Promise<UserPreferences | null> {
+  return lireUserPreferencesSansCache()
 }
 
 /** Fusionne avec l’existant et upsert sur `user_id`. */

@@ -2,6 +2,8 @@ import { format, subMonths } from 'date-fns'
 import { Settings } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { conseilsARegenerer } from '@/lib/conseils-echeance'
+import { DeclencheurConseils } from '@/components/cycle/DeclencheurConseils'
 import { Nav } from '@/components/shared/Nav'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { BoutonDebutRegles } from '@/components/cycle/BoutonDebutRegles'
@@ -9,7 +11,6 @@ import { ConseilsPhase } from '@/components/cycle/ConseilsPhase'
 import { ConseilsProfilSante } from '@/components/cycle/ConseilsProfilSante'
 import { getSanteProfil } from '@/lib/db/sante'
 import { conseilsConditions } from '@/lib/data/conditions-sante'
-import { genererNouveauxConseilsSiNecessaire } from '@/lib/conseils-ia'
 import { getConseilsPhaseDuJour } from '@/lib/db/conseils'
 import { CycleCalendar } from '@/components/cycle/CycleCalendar'
 import { SidebarCycle } from '@/components/cycle/SidebarCycle'
@@ -109,9 +110,9 @@ export default async function PageCycle({ searchParams }: PageProps) {
     ? getPhaseEtConseilAvecApprentissage(prefs, stats, effectiveStart, cycleLength)
     : null
 
-  if (conseilAujourdhui) {
-    await genererNouveauxConseilsSiNecessaire()
-  }
+  // Génération IA éventuelle (tous les 14 jours) : déclenchée depuis le navigateur une
+  // fois la page affichée (DeclencheurConseils), elle bloquait le rendu plusieurs secondes.
+  const conseilsAGenerer = conseilAujourdhui != null && conseilsARegenerer(prefs?.conseils_generes_le)
   const conseilsDuJour = conseilAujourdhui
     ? await getConseilsPhaseDuJour(conseilAujourdhui.phase, new Date())
     : null
@@ -130,6 +131,7 @@ export default async function PageCycle({ searchParams }: PageProps) {
     <div className="min-h-screen bg-[#F8F7FF] dark:bg-gray-950">
       <Nav phase={phaseNav} prenom={prenom} />
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6">
+        {conseilsAGenerer ? <DeclencheurConseils /> : null}
         <PageHeader
           title="Mon cycle"
           phaseBadge={

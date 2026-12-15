@@ -200,3 +200,10 @@ export async function toggleFavori(
     return false
   }
 }
+
+/** Une recette de l'utilisatrice par son id (null si introuvable ou pas à elle). */
+export async function getRecetteUtilisatrice(supabase: SupabaseClient, userId: string, id: string): Promise<Recipe | null> {
+  const { data, error } = await supabase.from('recipes').select('*').eq('id', id).eq('user_id', userId).maybeSingle()
+  if (error) console.error('getRecetteUtilisatrice', JSON.stringify({ message: error.message }))
+  return (data as Recipe | null) ?? null
+}

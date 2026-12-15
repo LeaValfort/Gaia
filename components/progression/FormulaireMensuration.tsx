@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { upsertMensuration } from '@/lib/db/progression'
 import type { Mensuration } from '@/types'
+import { appelSur } from '@/lib/appel-sur'
 
 interface FormulaireMensurationProps {
   userId: string
@@ -67,7 +68,7 @@ export function FormulaireMensuration({
       return
     }
     setChargement(true)
-    const row = await upsertMensuration({
+    const row = await appelSur(() => upsertMensuration({
       date,
       poids_kg: pk,
       tour_taille: tt,
@@ -77,7 +78,7 @@ export function FormulaireMensuration({
       tour_cuisse_g: cg,
       tour_cuisse_d: cd,
       notes: notes.trim() || null,
-    })
+    }), null)
     setChargement(false)
     if (!row) {
       setErreur('Enregistrement impossible (table mensurations ou droits Supabase).')

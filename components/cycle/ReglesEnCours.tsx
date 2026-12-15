@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { updatePeriodLength } from '@/lib/db/cycles'
 import { annulerDebutCycle } from '@/lib/db/cycles-regles'
 import type { EtatRegles } from '@/lib/cycle-regles'
+import { appelSur, ERREUR_RESEAU } from '@/lib/appel-sur'
 
 /**
  * Pendant les règles (et juste après) : règles finies plus tôt, un jour de
@@ -22,7 +23,7 @@ export function ReglesEnCours({ etat }: { etat: EtatRegles }) {
 
   async function changerDuree(duree: number, message: string) {
     setEnvoi(true)
-    const res = await updatePeriodLength(etat.cycleId, duree)
+    const res = await appelSur(() => updatePeriodLength(etat.cycleId, duree), ERREUR_RESEAU)
     setEnvoi(false)
     if (!res.ok) return toast.error(res.message ?? 'Mise à jour impossible.')
     toast.success(message)
@@ -31,7 +32,7 @@ export function ReglesEnCours({ etat }: { etat: EtatRegles }) {
 
   async function annuler() {
     setEnvoi(true)
-    const res = await annulerDebutCycle(etat.cycleId)
+    const res = await appelSur(() => annulerDebutCycle(etat.cycleId), ERREUR_RESEAU)
     setEnvoi(false)
     setConfirmerAnnulation(false)
     if (!res.ok) return toast.error(res.message ?? 'Annulation impossible.')

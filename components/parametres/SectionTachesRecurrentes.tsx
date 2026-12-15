@@ -128,7 +128,8 @@ export function SectionTachesRecurrentes({ userId, todosInitiales }: SectionTach
     const prev = taches
     setTaches((liste) => liste.filter((t) => t.id !== id))
     try {
-      await deleteRecurringTodo(id)
+      const res = await deleteRecurringTodo(id)
+      if (!res.ok) throw new Error(res.message)
       toast.success('Tâche supprimée')
       router.refresh()
     } catch {

@@ -34,6 +34,7 @@ import { type SportLoggerId } from '@/lib/sport-page'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { POURCENTAGES_GAIA_DEFAUT } from '@/types'
+import { getPrefsSportClient, getSeanceProfilsClient } from '@/lib/db/preferences-client'
 import type {
   ActivityLog,
   Phase,
@@ -164,12 +165,8 @@ export default function SportPageClient({ userId, prenom }: SportPageClientProps
 
         const [{ data: prefs, error: errPrefs }, { data: profils, error: errProfils }, entrees, overrides, ...variantesParType] =
           await Promise.all([
-            supabase
-              .from('user_preferences')
-              .select('last_cycle_start, cycle_length, mode_utilisateur, pourcentages_gaia')
-              .eq('user_id', user.id)
-              .maybeSingle(),
-            supabase.from('seance_profils').select('*').eq('user_id', user.id),
+            getPrefsSportClient(supabase, user.id),
+            getSeanceProfilsClient(supabase, user.id),
             getEntreesPlanning(supabase, user.id),
             getOverridesJour(today),
             ...TYPES_VARIANTES_MACROS.map((t) => getToutesVariantesPourType(supabase, user.id, t)),

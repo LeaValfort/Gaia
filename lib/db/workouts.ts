@@ -37,8 +37,7 @@ export async function getSeancesDuJour(date: string): Promise<{
     supabase.from('workouts').select('*').eq('user_id', user.id).eq('date', date).eq('type', 'yoga').order('created_at', { ascending: false }).limit(1),
   ])
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const raw = (r: any) => r.data?.[0] ?? null
+  const raw = <T,>(r: { data: T[] | null }): T | null => r.data?.[0] ?? null
 
   const muscuRaw = raw(rMuscu)
   const natRaw = raw(rNat)

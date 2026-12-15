@@ -3,6 +3,7 @@
 import { creerClientServeur } from '@/lib/supabase-server'
 import { PROFILS_DEFAUT } from '@/types'
 import type { ProfilEffort, SeanceProfil } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 const SEANCE_TYPE_FALLBACK = 'repos'
 
@@ -111,7 +112,7 @@ export async function getProfilPourSeance(
 /**
  * Supprime le profil personnalisé d'un type de séance.
  */
-export async function deleteSeanceProfil(userId: string, seanceType: string): Promise<void> {
+export async function deleteSeanceProfil(userId: string, seanceType: string): Promise<ResultatEcriture> {
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase
@@ -121,7 +122,9 @@ export async function deleteSeanceProfil(userId: string, seanceType: string): Pr
       .eq('seance_type', seanceType)
 
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur deleteSeanceProfil:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }

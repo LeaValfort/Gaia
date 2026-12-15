@@ -12,6 +12,8 @@ import { CarteEnseigne } from './CarteEnseigne'
 import { CarteDejaEnStock } from './CarteDejaEnStock'
 import { FormulaireArticle } from './FormulaireArticle'
 import type { ShoppingItemComplet } from '@/types'
+import { toast } from 'sonner'
+import type { ResultatEcriture } from '@/types'
 
 interface ListeCoursesProps { userId: string; weekStart: string }
 
@@ -44,27 +46,43 @@ export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
 
   const nbDejaEnStock = grouperArticlesCourses(articles.filter((a) => a.deja_en_stock)).length
 
+  /** Écritures optimistes : en cas d'échec, la liste revient à l'état d'avant. */
+  async function appliquer(maj: (liste: typeof articles) => typeof articles, ecritures: Promise<ResultatEcriture>[]) {
+    const avant = articles
+    setArticles(maj)
+    const resultats = await Promise.all(ecritures)
+    if (resultats.some((r) => !r.ok)) {
+      setArticles(avant)
+      toast.error('Liste de courses non enregistrée, réessaie.')
+    }
+  }
+
   async function handleToggleMany(ids: string[], nouvelEtatFait: boolean) {
-    setArticles((prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, fait: nouvelEtatFait } : a)))
-    await Promise.all(ids.map((id) => toggleShoppingItem(supabase, id, nouvelEtatFait)))
+    await appliquer(
+      (prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, fait: nouvelEtatFait } : a)),
+      ids.map((id) => toggleShoppingItem(supabase, id, nouvelEtatFait))
+    )
   }
 
   async function handleToggleDejaEnStockMany(ids: string[], nouvelEtat: boolean) {
-    setArticles((prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, deja_en_stock: nouvelEtat } : a)))
-    await Promise.all(ids.map((id) => toggleDejaEnStock(supabase, id, nouvelEtat)))
+    await appliquer(
+      (prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, deja_en_stock: nouvelEtat } : a)),
+      ids.map((id) => toggleDejaEnStock(supabase, id, nouvelEtat))
+    )
   }
 
   async function handleDeleteMany(ids: string[]) {
-    setArticles((prev) => prev.filter((a) => !ids.includes(a.id)))
-    await Promise.all(ids.map((id) => deleteShoppingItem(supabase, id)))
+    await appliquer((prev) => prev.filter((a) => !ids.includes(a.id)), ids.map((id) => deleteShoppingItem(supabase, id)))
   }
 
   async function handleToutCocher(enseigneId: string) {
     const ids = articles
       .filter((a) => (a.enseigne ?? 'grande_surface') === enseigneId && !a.fait && !a.deja_en_stock)
       .map((a) => a.id)
-    setArticles((prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, fait: true } : a)))
-    await Promise.all(ids.map((id) => toggleShoppingItem(supabase, id, true)))
+    await appliquer(
+      (prev) => prev.map((a) => (ids.includes(a.id) ? { ...a, fait: true } : a)),
+      ids.map((id) => toggleShoppingItem(supabase, id, true))
+    )
   }
 
   async function handleViderSemaine() {
@@ -74,10 +92,14 @@ export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
     )
     if (!ok) return
     setVidage(true)
-    await deleteAllShoppingItemsForWeek(supabase, userId, weekStart)
+    const res = await deleteAllShoppingItemsForWeek(supabase, userId, weekStart)
+    setVidage(false)
+    if (!res.ok) {
+      toast.error(`Liste non vidée : ${res.message ?? 'erreur inconnue'}`)
+      return
+    }
     setArticles([])
     setEnseigneActive(null)
-    setVidage(false)
   }
 
   const enseigneSelectionnee = enseignes.find((e) => e.id === enseigneActive) ?? null

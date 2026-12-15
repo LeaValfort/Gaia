@@ -1,6 +1,7 @@
 // Appels Supabase dédiés à la liste de courses (shopping_items)
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ShoppingItemComplet, Rayon } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 export async function getShoppingItems(
   supabase: SupabaseClient,
@@ -54,15 +55,17 @@ export async function toggleShoppingItem(
   supabase: SupabaseClient,
   itemId: string,
   fait: boolean
-): Promise<void> {
+): Promise<ResultatEcriture> {
   try {
     const { error } = await supabase
       .from('shopping_items')
       .update({ fait })
       .eq('id', itemId)
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur toggleShoppingItem:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 
@@ -71,30 +74,34 @@ export async function toggleDejaEnStock(
   supabase: SupabaseClient,
   itemId: string,
   dejaEnStock: boolean
-): Promise<void> {
+): Promise<ResultatEcriture> {
   try {
     const { error } = await supabase
       .from('shopping_items')
       .update({ deja_en_stock: dejaEnStock })
       .eq('id', itemId)
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur toggleDejaEnStock:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 
 export async function deleteShoppingItem(
   supabase: SupabaseClient,
   itemId: string
-): Promise<void> {
+): Promise<ResultatEcriture> {
   try {
     const { error } = await supabase
       .from('shopping_items')
       .delete()
       .eq('id', itemId)
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur deleteShoppingItem:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 
@@ -103,7 +110,7 @@ export async function deleteAllShoppingItemsForWeek(
   supabase: SupabaseClient,
   userId: string,
   weekStart: string
-): Promise<void> {
+): Promise<ResultatEcriture> {
   try {
     const { error } = await supabase
       .from('shopping_items')
@@ -111,7 +118,9 @@ export async function deleteAllShoppingItemsForWeek(
       .eq('user_id', userId)
       .eq('week_start', weekStart)
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur deleteAllShoppingItemsForWeek:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }

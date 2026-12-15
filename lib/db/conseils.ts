@@ -4,6 +4,7 @@ import { creerClientServeur } from '@/lib/supabase-server'
 import { getConseilsPhase } from '@/lib/cycle'
 import type { ConseilsPhaseDetail } from '@/lib/data/conseils-phase-cycle'
 import type { CategorieConseil, Conseil, Phase } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 /** Tous les conseils enregistrés pour une phase (toutes catégories confondues). */
 export async function getConseilsBrutsParPhase(phase: Phase): Promise<Conseil[]> {
@@ -34,14 +35,16 @@ export async function getTousLesConseils(): Promise<Conseil[]> {
 /** Insère en base de nouveaux conseils (générés par l'IA ou ajoutés manuellement). */
 export async function insererConseils(
   lignes: { phase: Phase; categorie: CategorieConseil; texte: string; source_id: string | null; genere_ia: boolean }[]
-): Promise<void> {
-  if (lignes.length === 0) return
+): Promise<ResultatEcriture> {
+  if (lignes.length === 0) return { ok: true }
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase.from('conseils').insert(lignes)
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur insererConseils:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
 

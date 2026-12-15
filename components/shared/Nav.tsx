@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { modeDepuis } from '@/lib/mode'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
@@ -20,6 +19,7 @@ import { designPhaseAffichage } from '@/lib/cycle'
 import type { ModeUtilisateur, Phase } from '@/types'
 import { DEFAULT_MODE_UTILISATEUR } from '@/types'
 import { cn } from '@/lib/utils'
+import { getModeUtilisateurClient } from '@/lib/db/preferences-client'
 
 const LIENS_NAV: { href: string; label: string; icone: LucideIcon }[] = [
   { href: '/', label: 'Accueil', icone: Home },
@@ -59,10 +59,9 @@ export function Nav({ phase, sansCycle, prenom }: NavProps) {
     async function chargerMode() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user || annule) return
-      const { data } = await supabase.from('user_preferences').select('mode_utilisateur').eq('user_id', user.id).maybeSingle()
-      if (annule || !data) return
-      const m = data.mode_utilisateur
-      setMode(modeDepuis(m))
+      const m = await getModeUtilisateurClient(supabase, user.id)
+      if (annule || !m) return
+      setMode(m)
     }
     void chargerMode()
     const onPrefs = () => void chargerMode()

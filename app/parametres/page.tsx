@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { sansPhases } from '@/lib/mode'
 import { creerClientServeur } from '@/lib/supabase-server'
-import { getUserPreferences, initUserPreferences } from '@/lib/db/parametres'
+import { getUserPreferences, getUserPreferencesFraiches, initUserPreferences } from '@/lib/db/parametres'
 import { getMacroProfile } from '@/lib/db/macro-profiles'
 import { getRecurringTodos } from '@/lib/db/recurring-todos'
 import { getSeanceProfils } from '@/lib/db/seance-profils'
@@ -25,7 +25,7 @@ export default async function PageParametres({ searchParams }: PageParametresPro
   let prefs = await getUserPreferences()
   if (!prefs) {
     await initUserPreferences()
-    prefs = await getUserPreferences()
+    prefs = await getUserPreferencesFraiches()
   }
   if (!prefs) redirect('/login')
 

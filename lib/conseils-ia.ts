@@ -2,13 +2,13 @@
 
 import { demanderIA, extraireJson } from '@/lib/ia/llm'
 import { getUserPreferences, updateUserPreferences } from '@/lib/db/parametres'
+import { conseilsARegenerer } from '@/lib/conseils-echeance'
 import { getSources } from '@/lib/db/sources'
 import { getTousLesConseils, insererConseils } from '@/lib/db/conseils'
 import type { CategorieConseil, Phase } from '@/types'
 
 const PHASES: Phase[] = ['menstruation', 'folliculaire', 'ovulation', 'luteale']
 const CATEGORIES: CategorieConseil[] = ['sport', 'nutrition', 'sommeil', 'bien_etre', 'astuce']
-const INTERVALLE_JOURS = 14
 
 interface ConseilGenere {
   phase: string
@@ -17,10 +17,6 @@ interface ConseilGenere {
   source_titre: string | null
 }
 
-function joursDepuis(dateISO: string | null | undefined): number {
-  if (!dateISO) return Infinity
-  return (Date.now() - new Date(dateISO).getTime()) / 86_400_000
-}
 
 function construirePrompt(
   sources: { titre: string; url: string }[],
@@ -57,7 +53,7 @@ export async function genererNouveauxConseilsSiNecessaire(): Promise<void> {
   try {
     const prefs = await getUserPreferences()
     if (!prefs) return
-    if (joursDepuis(prefs.conseils_generes_le) < INTERVALLE_JOURS) return
+    if (!conseilsARegenerer(prefs.conseils_generes_le)) return
 
     const [sources, existants] = await Promise.all([getSources(), getTousLesConseils()])
     if (sources.length === 0) return // migration/seed pas encore exécutée : on attend
@@ -90,7 +86,9 @@ export async function genererNouveauxConseilsSiNecessaire(): Promise<void> {
         genere_ia: true,
       }))
 
-    await insererConseils(lignes)
+    const res = await insererConseils(lignes)
+    // Échec : on ne marque pas la génération comme faite, elle sera retentée.
+    if (!res.ok) throw new Error(res.message)
     await updateUserPreferences({ conseils_generes_le: new Date().toISOString().slice(0, 10) })
   } catch (erreur) {
     console.error('Erreur genererNouveauxConseilsSiNecessaire:', erreur)

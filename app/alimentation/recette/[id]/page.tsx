@@ -9,6 +9,7 @@ import { parserIngredientCourses } from '@/lib/db/shopping-items'
 import { calculerNutriScore } from '@/lib/nutrition/nutri-score'
 import { decouperEtapes } from '@/lib/alimentation/etapes'
 import { EncartConseilRecette } from '@/components/alimentation/EncartConseilRecette'
+import { getRecetteUtilisatrice } from '@/lib/db/recettes'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -23,12 +24,7 @@ export default async function PageDetailRecette({ params }: PageProps) {
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: recette } = await supabase
-    .from('recipes')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .single()
+  const recette = await getRecetteUtilisatrice(supabase, user.id, id)
 
   if (!recette) notFound()
 

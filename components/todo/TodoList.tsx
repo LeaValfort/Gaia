@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Plus, Trash2 } from 'lucide-react'
 import { creerTodo, toggleTodo, supprimerTodo } from '@/lib/db/todo'
 import type { Todo } from '@/types'
+import { toast } from 'sonner'
 
 interface TodoListProps {
   todosInitiaux: Todo[]
@@ -43,12 +44,22 @@ export function TodoList({ todosInitiaux, date, titre = 'To-do du jour', message
     setTodos((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !etatActuel } : t))
     )
-    await toggleTodo(id, !etatActuel)
+    const res = await toggleTodo(id, !etatActuel)
+    if (!res.ok) {
+      // Échec : on remet l'état d'avant et on prévient.
+      setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: etatActuel } : t)))
+      toast.error('Tâche non enregistrée, réessaie.')
+    }
   }
 
   async function effacerTodo(id: string) {
+    const avant = todos
     setTodos((prev) => prev.filter((t) => t.id !== id))
-    await supprimerTodo(id)
+    const res = await supprimerTodo(id)
+    if (!res.ok) {
+      setTodos(avant)
+      toast.error('Tâche non supprimée, réessaie.')
+    }
   }
 
   function soumettreFormulaire(e: React.FormEvent) {

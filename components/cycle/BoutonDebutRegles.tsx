@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { appelSur, ERREUR_RESEAU } from '@/lib/appel-sur'
 
 const CLASSES_BOUTON_DOUX =
   'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-rose-200 bg-rose-100 px-4 text-sm font-medium text-rose-800 transition-colors hover:bg-rose-200/90 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/60'
@@ -48,7 +49,7 @@ export function BoutonDebutRegles({
 
   async function confirmer() {
     setEnvoi(true)
-    const res = await signalerDebutCycle(date, duree)
+    const res = await appelSur(() => signalerDebutCycle(date, duree), ERREUR_RESEAU)
     setEnvoi(false)
     if (!res.ok) {
       toast.error(res.message ?? 'Impossible d’enregistrer.')

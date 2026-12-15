@@ -1,5 +1,6 @@
 'use server'
 
+import { cache } from 'react'
 import { after } from 'next/server'
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import { notifierProches } from '@/lib/push/notifier-proches'
@@ -72,7 +73,9 @@ function mapStats(row: Record<string, unknown>): CycleStats {
 }
 
 /** Historique des cycles (plus récent en premier). */
-export async function getCyclesHistorique(): Promise<Cycle[]> {
+// Mémorisé pour la durée d'un rendu serveur : plusieurs composants peuvent le
+// demander sans refaire la requête (sans effet dans une server action).
+const lireCyclesHistorique = cache(async (): Promise<Cycle[]> => {
   try {
     const supabase = await creerClientServeur()
     const { data: { user } } = await supabase.auth.getUser()
@@ -91,9 +94,15 @@ export async function getCyclesHistorique(): Promise<Cycle[]> {
     console.error('getCyclesHistorique:', e)
     return []
   }
+})
+
+export async function getCyclesHistorique(): Promise<Cycle[]> {
+  return lireCyclesHistorique()
 }
 
-export async function getCycleStats(): Promise<CycleStats | null> {
+// Mémorisé pour la durée d'un rendu serveur : plusieurs composants peuvent le
+// demander sans refaire la requête (sans effet dans une server action).
+const lireCycleStats = cache(async (): Promise<CycleStats | null> => {
   try {
     const supabase = await creerClientServeur()
     const { data: { user } } = await supabase.auth.getUser()
@@ -111,6 +120,10 @@ export async function getCycleStats(): Promise<CycleStats | null> {
     console.error('getCycleStats:', e)
     return null
   }
+})
+
+export async function getCycleStats(): Promise<CycleStats | null> {
+  return lireCycleStats()
 }
 
 export async function recalculerCycleStats(): Promise<void> {

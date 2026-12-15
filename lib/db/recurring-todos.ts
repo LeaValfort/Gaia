@@ -2,6 +2,7 @@
 
 import { creerClientServeur } from '@/lib/supabase-server'
 import type { FrequenceRecurrence, RecurringTodo } from '@/types'
+import type { ResultatEcriture } from '@/types'
 
 export type RecurringTodoCreateData = {
   text: string
@@ -98,13 +99,15 @@ export async function updateRecurringTodo(
 /**
  * Supprime un todo récurrent.
  */
-export async function deleteRecurringTodo(id: string): Promise<void> {
+export async function deleteRecurringTodo(id: string): Promise<ResultatEcriture> {
   try {
     const supabase = await creerClientServeur()
     const { error } = await supabase.from('recurring_todos').delete().eq('id', id)
 
     if (error) throw error
+    return { ok: true }
   } catch (erreur) {
     console.error('Erreur deleteRecurringTodo:', erreur)
+    return { ok: false, message: erreur instanceof Error ? erreur.message : String((erreur as { message?: unknown })?.message ?? erreur) }
   }
 }
