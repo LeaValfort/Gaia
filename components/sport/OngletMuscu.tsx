@@ -9,13 +9,9 @@ import { Pencil } from 'lucide-react'
 import { BilanSeance } from '@/components/sport/BilanSeance'
 import { MacrosSeanceCard } from '@/components/sport/MacrosSeanceCard'
 import { BannerSuggestionGaia } from '@/components/sport/BannerSuggestionGaia'
-import { CarteIntensiteSeance } from '@/components/parametres/CarteIntensiteSeance'
-import { ExerciceItem } from '@/components/sport/ExerciceItem'
 import { ModaleEditSeance } from '@/components/sport/ModaleEditSeance'
-import { SelecteurVariante } from '@/components/sport/SelecteurVariante'
 import { ProgrammeVide } from '@/components/sport/ProgrammeVide'
 import { AssistantSeance } from '@/components/sport/aide/AssistantSeance'
-import { BoutonAideSeance } from '@/components/sport/aide/BoutonAideSeance'
 import { MuscuRessentiEmojis } from '@/components/sport/muscu/MuscuRessentiEmojis'
 import { MuscuTypeLieu } from '@/components/sport/muscu/MuscuTypeLieu'
 import { Button } from '@/components/ui/button'
@@ -36,15 +32,15 @@ import type {
   LigneSeanceLibre,
   DerniereCharge,
   ExerciceCustom,
-  IntensiteEffort,
   Lieu,
   Phase,
   PourcentagesGaia,
   SeanceAdaptee,
-  TypeEffort,
   TypeSeanceMuscle,
   WorkoutMuscuComplet,
 } from '@/types'
+import { ProgrammeEnTete } from '@/components/sport/ProgrammeEnTete'
+import { ListeExercicesMuscu } from '@/components/sport/muscu/ListeExercicesMuscu'
 
 type M = 'normale' | 'gaia'
 
@@ -146,11 +142,7 @@ export function OngletMuscu({
     setExercicesFaits((f) => (f.includes(n) ? f.filter((y) => y !== n) : [...f, n]))
   }, [])
 
-  const changerIntensiteMuscu = prog.changerIntensite
-  const selectionnerVariante = (id: string | null) => prog.selectionner(id)
   const creerVarianteMuscu = (nom: string, exercices: ExerciceCustom[] = []) => prog.creer(nom, exercices)
-  const renommerVarianteMuscu = prog.renommer
-  const supprimerVarianteMuscu = prog.supprimer
   const sauvegarderContenuMuscu = prog.sauvegarder
 
   const assistant = aide ? (
@@ -180,29 +172,17 @@ export function OngletMuscu({
   return (
     <div className="flex flex-col gap-4">
       <MuscuTypeLieu lieu={lieu} phase={phase} onLieu={setLieu} />
-      <SelecteurVariante
+      <ProgrammeEnTete
         variantes={variantes}
-        onglets={[]}
-        activeId={varianteActive.id}
-        onSelect={(id) => void selectionnerVariante(id)}
+        varianteActive={varianteActive}
+        onSelect={(id) => void prog.selectionner(id)}
         onCreer={(nom) => void creerVarianteMuscu(nom)}
-        onRenommer={(id, nom) => void renommerVarianteMuscu(id, nom)}
-        onSupprimer={(id) => void supprimerVarianteMuscu(id)}
+        onRenommer={(id, nom) => void prog.renommer(id, nom)}
+        onSupprimer={(id) => void prog.supprimer(id)}
+        onChangerIntensite={(profil) => void prog.changerIntensite(profil)}
+        onAide={() => setAide(true)}
+        assistant={assistant}
       />
-      <BoutonAideSeance onClick={() => setAide(true)} />
-      {assistant}
-      {aff.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun exercice dans ce programme : appuie sur « Modifier » pour en ajouter.</p>
-      ) : null}
-      {varianteActive ? (
-        <CarteIntensiteSeance
-          label={`Intensité — ${varianteActive.nom}`}
-          profil={{ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min }}
-          onChangerIntensite={(v: IntensiteEffort) => void changerIntensiteMuscu({ intensite: v, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min })}
-          onChangerEffort={(v: Exclude<TypeEffort, 'aucun'>) => void changerIntensiteMuscu({ intensite: varianteActive.intensite, type_effort: v, duree_min: varianteActive.duree_min })}
-          onChangerDuree={(v: number) => void changerIntensiteMuscu({ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: v })}
-        />
-      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">💪 {varianteActive.nom}</p>
         <Button type="button" size="sm" variant="outline" onClick={() => setModale(true)} className="shrink-0">
@@ -212,28 +192,24 @@ export function OngletMuscu({
       {phase && seanceA ? (
         <BannerSuggestionGaia phase={phase} message={seanceA.messageAdaptation} modeActif={mode} onChangerMode={setMode} />
       ) : null}
-      <div className="flex flex-col gap-3">
-        {aff.map((e) => (
-          <ExerciceItem
-            key={e.nom}
-            domId={`exo-${e.nom.replace(/\s/g, '-')}`}
-            exercice={e}
-            fait={exercicesFaits.includes(e.nom)}
-            charge={charges[e.nom] ?? (mode === 'gaia' ? e.chargeProposee : null)}
-            onToggle={() => togg(e.nom)}
-            onChargeChange={(c) =>
-              setCharges((s) => {
-                const n = { ...s }
-                if (c == null) delete n[e.nom]
-                else n[e.nom] = c
-                return n
-              })
-            }
-            enCours={e.nom === enCours}
-            phase={phase}
-          />
-        ))}
-      </div>
+      <ListeExercicesMuscu
+        exercices={aff}
+        exercicesFaits={exercicesFaits}
+        charges={charges}
+        modeGaia={mode === 'gaia'}
+        enCours={enCours}
+        phase={phase}
+        onToggle={togg}
+        onCharge={(nom, c) =>
+          setCharges((s) => {
+            const n = { ...s }
+            if (c == null) delete n[nom]
+            else n[nom] = c
+            return n
+          })
+        }
+      />
+
       <LignesProgramme
         key={`${typeSeance}-${lieu}-${varianteActiveId ?? 'defaut'}-${seanceExistante?.id ?? 'nouvelle'}`}
         userId={userId}

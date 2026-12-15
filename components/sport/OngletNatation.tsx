@@ -13,11 +13,8 @@ import { loggerSeanceNatationClient, modifierSeanceNatationClient } from '@/lib/
 import { totauxDepuisBlocs } from '@/lib/data/swimming'
 import { MacrosSeanceCard } from '@/components/sport/MacrosSeanceCard'
 import { BannerSuggestionGaia } from '@/components/sport/BannerSuggestionGaia'
-import { CarteIntensiteSeance } from '@/components/parametres/CarteIntensiteSeance'
-import { SelecteurVariante } from '@/components/sport/SelecteurVariante'
 import { ProgrammeVide } from '@/components/sport/ProgrammeVide'
 import { AssistantSeance } from '@/components/sport/aide/AssistantSeance'
-import { BoutonAideSeance } from '@/components/sport/aide/BoutonAideSeance'
 import { ModaleEditBlocsNatation } from '@/components/sport/ModaleEditBlocsNatation'
 import { BlocNatationLigne } from '@/components/sport/natation/BlocNatationLigne'
 import { appliquerPourcentage, messagePourcentageGaia } from '@/lib/planning-sport'
@@ -30,13 +27,12 @@ import {
   POURCENTAGES_GAIA_DEFAUT,
   type BlocNatation,
   type LigneSeanceLibre,
-  type IntensiteEffort,
   type Phase,
   type PourcentagesGaia,
-  type TypeEffort,
   type WorkoutNatationComplet,
 } from '@/types'
 import { cn } from '@/lib/utils'
+import { ProgrammeEnTete } from '@/components/sport/ProgrammeEnTete'
 
 const RESS = ['😴', '😕', '😊', '⚡', '🚀'] as const
 /** Distance en natation arrondie au 25m le plus proche (usage courant en piscine). */
@@ -186,27 +182,18 @@ export function OngletNatation({
           <Pencil className="size-4" /> Modification
         </div>
       ) : null}
-      <SelecteurVariante
+      <ProgrammeEnTete
         variantes={variantes}
-        activeId={varianteActive.id}
+        varianteActive={varianteActive}
+        couleurActif="bg-[#059669] text-white"
         onSelect={(id) => void selectionnerVarianteNatation(id)}
         onCreer={(nom) => void creerVarianteNatation(nom)}
         onRenommer={(id, nom) => void renommerVarianteNatation(id, nom)}
         onSupprimer={(id) => void supprimerVarianteNatation(id)}
-        onglets={[]}
-        couleurActif="bg-[#059669] text-white"
+        onChangerIntensite={(profil) => void changerIntensiteNatation(profil)}
+        onAide={() => setAide(true)}
+        assistant={assistant}
       />
-      <BoutonAideSeance onClick={() => setAide(true)} />
-      {assistant}
-      {varianteActive ? (
-        <CarteIntensiteSeance
-          label={`Intensité — ${varianteActive.nom}`}
-          profil={{ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min }}
-          onChangerIntensite={(v: IntensiteEffort) => void changerIntensiteNatation({ intensite: v, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min })}
-          onChangerEffort={(v: Exclude<TypeEffort, 'aucun'>) => void changerIntensiteNatation({ intensite: varianteActive.intensite, type_effort: v, duree_min: varianteActive.duree_min })}
-          onChangerDuree={(v: number) => void changerIntensiteNatation({ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: v })}
-        />
-      ) : null}
       <div className="flex flex-col gap-2 rounded-lg border border-emerald-200/60 bg-white/60 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/30">
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 flex-1 font-medium text-neutral-900 dark:text-neutral-50">

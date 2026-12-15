@@ -11,12 +11,9 @@ import { Button } from '@/components/ui/button'
 import { TimerYoga } from '@/components/sport/TimerYoga'
 import { YogaPostureLigne } from '@/components/sport/yoga/YogaPostureLigne'
 import { MacrosSeanceCard } from '@/components/sport/MacrosSeanceCard'
-import { CarteIntensiteSeance } from '@/components/parametres/CarteIntensiteSeance'
 import { MuscuRessentiEmojis } from '@/components/sport/muscu/MuscuRessentiEmojis'
-import { SelecteurVariante } from '@/components/sport/SelecteurVariante'
 import { ProgrammeVide } from '@/components/sport/ProgrammeVide'
 import { AssistantSeance } from '@/components/sport/aide/AssistantSeance'
-import { BoutonAideSeance } from '@/components/sport/aide/BoutonAideSeance'
 import { ModaleEditPosturesYoga } from '@/components/sport/ModaleEditPosturesYoga'
 import { loggerSeanceYogaClient, modifierSeanceYogaClient } from '@/lib/sport/workouts-client'
 import { useProgrammesSport } from '@/hooks/useProgrammesSport'
@@ -25,14 +22,13 @@ import { BannerSuggestionGaia } from '@/components/sport/BannerSuggestionGaia'
 import { adapterPosturesGaia, messageGaiaTousSports } from '@/lib/sport/gaia-adaptation'
 import type {
   LigneSeanceLibre,
-  IntensiteEffort,
   Phase,
   PostureYoga,
   PourcentagesGaia,
-  TypeEffort,
   TypeYoga,
   WorkoutYogaComplet,
 } from '@/types'
+import { ProgrammeEnTete } from '@/components/sport/ProgrammeEnTete'
 
 function parseType(n: string | null): TypeYoga | null {
   if (!n) return null
@@ -163,27 +159,18 @@ export function OngletYoga({
           <Pencil className="size-4" /> Modification
         </div>
       ) : null}
-      <SelecteurVariante
+      <ProgrammeEnTete
         variantes={variantes}
-        onglets={[]}
-        activeId={varianteActive.id}
+        varianteActive={varianteActive}
+        couleurActif="bg-[#7C3AED] text-white"
         onSelect={(id) => void selectionnerVarianteYoga(id)}
         onCreer={(nom) => void creerVarianteYoga(nom)}
         onRenommer={(id, nom) => void renommerVarianteYoga(id, nom)}
         onSupprimer={(id) => void supprimerVarianteYoga(id)}
-        couleurActif="bg-[#7C3AED] text-white"
+        onChangerIntensite={(profil) => void changerIntensiteYoga(profil)}
+        onAide={() => setAide(true)}
+        assistant={assistant}
       />
-      <BoutonAideSeance onClick={() => setAide(true)} />
-      {assistant}
-      {varianteActive ? (
-        <CarteIntensiteSeance
-          label={`Intensité — ${varianteActive.nom}`}
-          profil={{ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min }}
-          onChangerIntensite={(v: IntensiteEffort) => void changerIntensiteYoga({ intensite: v, type_effort: varianteActive.type_effort, duree_min: varianteActive.duree_min })}
-          onChangerEffort={(v: Exclude<TypeEffort, 'aucun'>) => void changerIntensiteYoga({ intensite: varianteActive.intensite, type_effort: v, duree_min: varianteActive.duree_min })}
-          onChangerDuree={(v: number) => void changerIntensiteYoga({ intensite: varianteActive.intensite, type_effort: varianteActive.type_effort, duree_min: v })}
-        />
-      ) : null}
       {phase ? (
         <BannerSuggestionGaia phase={phase} message={messageGaiaTousSports(phase, pct)} modeActif={modeGaia} onChangerMode={setModeGaia} />
       ) : null}
