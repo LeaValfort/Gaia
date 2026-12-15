@@ -14,6 +14,7 @@ import { FormulaireArticle } from './FormulaireArticle'
 import type { ShoppingItemComplet } from '@/types'
 import { toast } from 'sonner'
 import type { ResultatEcriture } from '@/types'
+import { useConfirmation } from '@/components/shared/useConfirmation'
 
 interface ListeCoursesProps { userId: string; weekStart: string }
 
@@ -21,6 +22,7 @@ interface ListeCoursesProps { userId: string; weekStart: string }
 const DEJA_EN_STOCK_ID = '__deja_en_stock__'
 
 export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
+  const { demander, dialogue } = useConfirmation()
   const [articles, setArticles] = useState<ShoppingItemComplet[]>([])
   // Chargement déduit : en cours tant que la liste de cette semaine n'est pas arrivée.
   const [semaineChargee, setSemaineChargee] = useState<string | null>(null)
@@ -93,9 +95,11 @@ export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
 
   async function handleViderSemaine() {
     if (articles.length === 0) return
-    const ok = window.confirm(
-      'Supprimer tous les articles de la liste pour cette semaine ? Cette action est irréversible.'
-    )
+    const ok = await demander({
+      titre: 'Vider la liste ?',
+      message: 'Tous les articles de la liste de cette semaine seront supprimés. Cette action est irréversible.',
+      libelleConfirmer: 'Vider',
+    })
     if (!ok) return
     setVidage(true)
     const res = await deleteAllShoppingItemsForWeek(supabase, userId, weekStart)
@@ -112,6 +116,7 @@ export function ListeCourses({ userId, weekStart }: ListeCoursesProps) {
 
   return (
     <div className="flex flex-col gap-5">
+      {dialogue}
       {chargementTotal ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}

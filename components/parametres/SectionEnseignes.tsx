@@ -9,6 +9,7 @@ import { FormulaireEnseigne } from '@/components/parametres/FormulaireEnseigne'
 import { supabase } from '@/lib/supabase'
 import { deleteEnseigne } from '@/lib/db/enseignes'
 import type { EnseigneDB } from '@/types'
+import { useConfirmation } from '@/components/shared/useConfirmation'
 
 interface SectionEnseignesProps {
   userId: string
@@ -17,6 +18,7 @@ interface SectionEnseignesProps {
 
 /** Gestion des enseignes de courses (par défaut + personnalisées) et de leurs règles de rangement. */
 export function SectionEnseignes({ userId, enseignesInitiales }: SectionEnseignesProps) {
+  const { demander, dialogue } = useConfirmation()
   const router = useRouter()
   const [enseignes, setEnseignes] = useState<EnseigneDB[]>(enseignesInitiales)
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
@@ -44,7 +46,7 @@ export function SectionEnseignes({ userId, enseignesInitiales }: SectionEnseigne
   }
 
   async function supprimer(enseigne: EnseigneDB) {
-    const ok = window.confirm(`Supprimer l'enseigne « ${enseigne.label} » ?`)
+    const ok = await demander({ titre: 'Supprimer cette enseigne ?', message: `L'enseigne « ${enseigne.label} » sera supprimée.` })
     if (!ok) return
 
     const resultat = await deleteEnseigne(supabase, userId, enseigne.id)
@@ -63,6 +65,7 @@ export function SectionEnseignes({ userId, enseignesInitiales }: SectionEnseigne
 
   return (
     <div className="space-y-4">
+      {dialogue}
       {enseignes.length > 0 ? (
         <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
           {enseignes.map((enseigne) => (

@@ -9,97 +9,56 @@ import type {
   ProfilEffort,
   TypeEffort,
 } from '@/types'
+import {
+  SEANCE_TYPE_REPOS_DEFAUT,
+  POIDS_COEFF_MB,
+  TAILLE_COEFF_MB,
+  AGE_COEFF_MB,
+  OFFSET_MB_FEMME,
+  MULTIPLICATEUR_ACTIVITE,
+  PAS_SEUIL_BAS,
+  PAS_SEUIL_MOYEN,
+  PAS_SEUIL_HAUT,
+  AJUSTEMENT_PAS_BAS,
+  AJUSTEMENT_PAS_MOYEN,
+  AJUSTEMENT_PAS_ELEVE,
+  AJUSTEMENT_PAS_TRES_ELEVE,
+  KCAL_PAR_KG_POIDS,
+  JOURS_PAR_MOIS,
+  DEFICIT_MAX_KCAL,
+  DEFICIT_MIN_KCAL,
+  SURPLUS_MAX_KCAL,
+  TOLERANCE_POIDS_MAINTIEN_KG,
+  DEFICIT_FALLBACK_OBJECTIF,
+  RATIO_GLUCIDES_AUCUN,
+  RATIO_GLUCIDES_LEGERE_MOBILITE,
+  RATIO_GLUCIDES_LEGERE_CARDIO,
+  RATIO_GLUCIDES_MODEREE_CARDIO,
+  RATIO_GLUCIDES_MODEREE_MIXTE,
+  RATIO_GLUCIDES_INTENSE_FORCE,
+  RATIO_GLUCIDES_INTENSE_CARDIO,
+  RATIO_GLUCIDES_FALLBACK,
+  COEFF_PROTEINES_AUCUN,
+  COEFF_PROTEINES_LEGERE,
+  COEFF_PROTEINES_MODEREE,
+  COEFF_PROTEINES_INTENSE,
+  LIPIDES_MIN_GRAMMES,
+  KCAL_PAR_GRAMME_LIPIDES,
+  KCAL_PAR_GRAMME_PROTEINES,
+  KCAL_PAR_GRAMME_GLUCIDES,
+  DUREE_SEUIL_1H,
+  DUREE_SEUIL_1H30,
+  KCAL_BONUS_DUREE_SUP_1H,
+  KCAL_BONUS_DUREE_SUP_1H30,
+  AJUSTEMENT_KCAL_MENSTRUATION,
+  GLUCIDES_BONUS_MENSTRUATION,
+  AJUSTEMENT_KCAL_LUTEALE,
+  PLANCHER_OFFSET_MB_KCAL,
+  PROFIL_PAR_TYPE_JOURNEE,
+} from '@/lib/macro-calculator-constantes'
 
 /** Type de journée pour le calcul des macros (profil personnalisé). */
 export type TypeJourneeMacros = 'sport' | 'repos' | 'cycle'
-
-const SEANCE_TYPE_SPORT_DEFAUT = 'muscu_full'
-const SEANCE_TYPE_REPOS_DEFAUT = 'repos'
-
-// —— Mifflin-St Jeor (femme) ——
-const POIDS_COEFF_MB = 10
-const TAILLE_COEFF_MB = 6.25
-const AGE_COEFF_MB = 5
-const OFFSET_MB_FEMME = 161
-
-// —— Multiplicateurs d'activité (TDEE) ——
-const MULT_SEDENTAIRE = 1.2
-const MULT_LEGER = 1.375
-const MULT_MODERE = 1.55
-const MULT_ACTIF = 1.725
-
-const MULTIPLICATEUR_ACTIVITE: Record<NiveauActivite, number> = {
-  sedentaire: MULT_SEDENTAIRE,
-  leger: MULT_LEGER,
-  modere: MULT_MODERE,
-  actif: MULT_ACTIF,
-}
-
-// —— Ajustement pas quotidiens ——
-const PAS_SEUIL_BAS = 5000
-const PAS_SEUIL_MOYEN = 8000
-const PAS_SEUIL_HAUT = 12000
-const AJUSTEMENT_PAS_BAS = -50
-const AJUSTEMENT_PAS_MOYEN = 0
-const AJUSTEMENT_PAS_ELEVE = 100
-const AJUSTEMENT_PAS_TRES_ELEVE = 200
-
-// —— Objectif de poids (déficit / surplus) ——
-const KCAL_PAR_KG_POIDS = 7700
-const JOURS_PAR_MOIS = 30
-const DEFICIT_MAX_KCAL = 500
-const DEFICIT_MIN_KCAL = 100
-const SURPLUS_MAX_KCAL = 200
-const TOLERANCE_POIDS_MAINTIEN_KG = 0.05
-
-/** Déficit de repli si pas de poids cible renseigné (kcal à soustraire du TDEE). */
-const DEFICIT_FALLBACK_OBJECTIF: Record<Objectif, number> = {
-  perte_gras: 300,
-  recompo: 100,
-  maintien: 0,
-}
-
-// —— Ratios glucides (part du TDEE, divisée par kcal/g glucides) ——
-const RATIO_GLUCIDES_AUCUN = 0.3
-const RATIO_GLUCIDES_LEGERE_MOBILITE = 0.35
-const RATIO_GLUCIDES_LEGERE_CARDIO = 0.38
-const RATIO_GLUCIDES_MODEREE_CARDIO = 0.45
-const RATIO_GLUCIDES_MODEREE_MIXTE = 0.43
-const RATIO_GLUCIDES_INTENSE_FORCE = 0.48
-const RATIO_GLUCIDES_INTENSE_CARDIO = 0.5
-const RATIO_GLUCIDES_FALLBACK = 0.4
-
-// —— Coefficients protéines (g par kg de poids) ——
-const COEFF_PROTEINES_AUCUN = 1.8
-const COEFF_PROTEINES_LEGERE = 2
-const COEFF_PROTEINES_MODEREE = 2.1
-const COEFF_PROTEINES_INTENSE = 2.2
-
-// —— Lipides ——
-const LIPIDES_MIN_GRAMMES = 35
-const KCAL_PAR_GRAMME_LIPIDES = 9
-const KCAL_PAR_GRAMME_PROTEINES = 4
-const KCAL_PAR_GRAMME_GLUCIDES = 4
-
-// —— Ajustement durée séance ——
-const DUREE_SEUIL_1H = 60
-const DUREE_SEUIL_1H30 = 90
-const KCAL_BONUS_DUREE_SUP_1H = 100
-const KCAL_BONUS_DUREE_SUP_1H30 = 200
-
-// —— Ajustement phase du cycle ——
-const AJUSTEMENT_KCAL_MENSTRUATION = 100
-const GLUCIDES_BONUS_MENSTRUATION = 15
-const AJUSTEMENT_KCAL_LUTEALE = 150
-
-// —— Plancher sécurité ——
-const PLANCHER_OFFSET_MB_KCAL = 200
-
-const PROFIL_PAR_TYPE_JOURNEE: Record<TypeJourneeMacros, string> = {
-  sport: SEANCE_TYPE_SPORT_DEFAUT,
-  repos: SEANCE_TYPE_REPOS_DEFAUT,
-  cycle: SEANCE_TYPE_REPOS_DEFAUT,
-}
 
 function ajustementPasQuotidiens(pas: number): number {
   if (pas < PAS_SEUIL_BAS) return AJUSTEMENT_PAS_BAS
